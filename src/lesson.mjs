@@ -1,5 +1,5 @@
-import {lessons} from './lesson-data.mjs';
-import {drawField} from './lesson-scene.mjs';
+import {lessons} from './lesson-data.mjs?v=nereus-2';
+import {drawField} from './lesson-scene.mjs?v=nereus-2';
 import {defaults,model} from './physics.mjs';
 import {initialStations,verticalFlow,profileAt,pairedProbes,trace,sampleEvidence} from './instruments.mjs';
 import {displayDelta,esc,responsePlot,valueText} from './notebook.mjs?v=fieldwork';
@@ -52,7 +52,7 @@ export function openLesson(app,i,book,save,go,header){
       return ['You marked '+samples[0].time+' model seconds. Your numeric prediction was '+state.arrivalGuess+' model seconds.','Explain the evidence','findings'];
     }
     if(i===3){
-      if(!state.adjusted)return ['Speed up the upper layer. Watch for a change near the line between the layers.','Increase the speed difference','adjust'];
+      if(!state.adjusted)return ['Speed up the lower layer. Watch for a change near the line between the layers.','Increase the speed difference','adjust'];
       if(!samples.length)return ['Take a sample at the boundary. The meter compares how fast the layers slide past one another.','Sample the boundary','inside'];
       if(samples.length===1)return ['Move down into the lower layer and compare with your first sample.','Sample the lower layer','outside'];
       return ['The water speeds differ between the boundary and the lower sample. The orange curls represent possible instability where the speeds change rapidly.','Explain the evidence','findings'];
@@ -78,7 +78,7 @@ export function openLesson(app,i,book,save,go,header){
     const section=state.stage;
     if(section===0){
       if(!state.demo)return [info.intro,info.demo,makeButton(info.demoAction,'demo')];
-      const demoControls=i===1?makeButton(state.separated?'Mix water':'Separate the layers','mix','lesson-choice'):i===3?makeButton(state.inputs.shear>.5?'Reset the currents':'Speed up the upper layer','demo-shear','lesson-choice'):i===2?makeButton('Replay practice pulse','demo','lesson-choice'):'';
+      const demoControls=i===1?makeButton(state.separated?'Mix water':'Separate the layers','mix','lesson-choice'):i===3?makeButton(state.inputs.shear>.5?'Reset the currents':'Speed up the lower layer','demo-shear','lesson-choice'):i===2?makeButton('Replay practice pulse','demo','lesson-choice'):'';
       return [info.demoResult,'',demoControls+(i!==3||state.demoShearSeen?makeButton('Make a prediction','next'):'')];
     }
     if(section===1)return [info.prediction,state.pred===null?'':choiceText(),
@@ -100,15 +100,16 @@ export function openLesson(app,i,book,save,go,header){
     const good=Math.round(m.arrival/10)*10;
     const candidates=[good-360,good,good+330];
     const values=trace(state.inputs);
+    const candidateSummary=candidates.map(t=>t+' seconds: '+values.find(v=>v.time===t).displacement.toFixed(1)+' metres down').join(', ');
     const first=values[0].time,last=values.at(-1).time;
     const x=t=>16+256*(t-first)/(last-first);
     const points=values.map(v=>x(v.time)+','+(10+52*v.displacement/state.inputs.amplitude));
-    return '<figure class="lesson-trace"><svg viewBox="0 0 285 75" role="img" aria-label="Recorded depth trace. The middle marked point is deepest."><path d="M16 6v59h256" fill="none" stroke="#709da5"/><polyline points="'+points.join(' ')+'" fill="none" stroke="#ffce8f" stroke-width="2"/>'+candidates.map(t=>'<path d="M'+x(t)+' 8v56" stroke="#aabbbd" stroke-dasharray="3 2"/>').join('')+'</svg><figcaption>Model time runs left to right. Deeper points appear lower.</figcaption></figure>'+choices(candidates.map(t=>t+' s'),'pick');
+    return '<figure class="lesson-trace"><svg viewBox="0 0 285 75" role="img" aria-label="Recorded depth trace. '+candidateSummary+'."><path d="M16 6v59h256" fill="none" stroke="#709da5"/><polyline points="'+points.join(' ')+'" fill="none" stroke="#ffce8f" stroke-width="2"/>'+candidates.map(t=>'<path d="M'+x(t)+' 8v56" stroke="#aabbbd" stroke-dasharray="3 2"/>').join('')+'</svg><figcaption>Model time runs left to right. Deeper points appear lower.</figcaption></figure>'+choices(candidates.map(t=>t+' s'),'pick');
   }
 
   function fieldPins(){
     if(!state.demo)return '';
-    if(i===0&&state.stage===2&&state.adjusted)return '<div class="lesson-pins">'+makeButton('Near slope','near','lesson-pin near')+makeButton('Far slope','far','lesson-pin far')+'</div>';
+    if(i===0&&state.stage===2&&state.adjusted&&state.samples.length<2)return '<div class="lesson-pins">'+(state.samples.length?'<span class="lesson-pin near">Near slope sampled</span>'+makeButton('Far slope','far','lesson-pin far'):makeButton('Near slope','near','lesson-pin near')+'<span class="lesson-pin far">Far slope</span>')+'</div>';
     if(i===1&&state.stage===2&&state.adjusted&&!state.placed)return '<div class="lesson-pins">'+makeButton('Deploy probes','place','lesson-pin probe-b')+'</div>';
     if(i===2&&state.stage===2&&!state.placed)return '<div class="lesson-pins">'+makeButton('Far receiver site','place','lesson-pin receiver-pin')+'</div>';
     if(i===1&&state.placed)return '<div class="lesson-pins"><span class="lesson-pin probe-a">Probe A</span><span class="lesson-pin probe-b">Probe B</span></div>';
@@ -132,6 +133,7 @@ export function openLesson(app,i,book,save,go,header){
     app.querySelector('.lesson-prompt').textContent=prompt;
     app.querySelector('.lesson-detail').textContent=detail;
     app.querySelector('.lesson-actions').innerHTML=actions;
+    app.querySelector('.expedition').classList.toggle('has-chart',i===2&&state.stage===2&&state.time>=current().arrival||i===4&&state.runs.length>=3);
     app.querySelector('.lesson-stage').textContent=stages[state.stage];
     app.querySelector('.lesson-progress').value=state.stage+1;
     app.querySelector('.lesson-equipment').innerHTML=fieldPins();
@@ -217,7 +219,7 @@ export function openLesson(app,i,book,save,go,header){
   function render(now){
     frame=requestAnimationFrame(render);
     if(now-lastPaint<33)return;
-    let elapsed=previous?Math.min(.10,(now-previous)/1000):0;
+    const elapsed=previous?Math.max(0,(now-previous)/1000):0;
     lastPaint=previous=now;
     if(state.active){
       const end=i===1?pairedProbes(state.stations.a,state.stations.b,state.inputs).second+2:current().arrival+35;
@@ -227,7 +229,7 @@ export function openLesson(app,i,book,save,go,header){
         if(i===1)record(sampleEvidence(1,state.inputs,state.stations,state.time,null,'c'));
         refresh();
       }
-    }else if(state.demo&&(i===0||i===1&&!state.placed))state.time=(state.time+elapsed*55)%2000;
+    }else if(state.demo&&(i===0||i===1&&!state.placed))state.time=(state.time+Math.min(.1,elapsed)*55)%2000;
     const text=i===2&&state.stage===2&&state.active?Math.max(0,Math.ceil((current().arrival-state.time)/rate))+' s until passage':(i===1&&state.placed||i===2&&state.demo)?Math.round(state.time)+' model s':'';
     if(clock.textContent!==text)clock.textContent=text;
     drawField(canvas,state,i,reduced?0:now/1000);

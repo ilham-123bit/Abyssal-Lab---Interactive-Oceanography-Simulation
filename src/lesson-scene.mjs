@@ -1,5 +1,5 @@
 import {bottom, depth, interfaceDepth, model} from './physics.mjs';
-import {verticalFlow} from './instruments.mjs';
+import {verticalFlow,profileAt} from './instruments.mjs';
 
 function arrow(ctx,x,y,dx,dy){
   const a=Math.atan2(dy,dx),ex=x+dx,ey=y+dy;
@@ -74,10 +74,11 @@ export function drawField(canvas,state,mission,wallTime){
   }
   if(state.demo&&survey===3){
     ctx.lineWidth=3;
+    const upperSpeed=profileAt(0,p,m).velocity,lowerSpeed=profileAt(depth,p,m).velocity;
     for(let i=0;i<5;i++){
       ctx.strokeStyle='#ffd29a';
-      arrow(ctx,w*(.12+i*.18),y(p.upper)-19,15+p.shear*31,0);
-      ctx.strokeStyle='#90d7ee';arrow(ctx,w*(.12+i*.18),y(p.upper)+24,12,0);
+      arrow(ctx,w*(.12+i*.18),y(p.upper)-19,7+upperSpeed*42,0);
+      ctx.strokeStyle='#90d7ee';arrow(ctx,w*(.12+i*.18),y(p.upper)+24,7+lowerSpeed*42,0);
     }
     if(m.ri<.25){
       ctx.strokeStyle='#ffaf87';

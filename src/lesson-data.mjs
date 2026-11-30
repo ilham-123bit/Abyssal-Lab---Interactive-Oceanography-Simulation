@@ -41,7 +41,7 @@ export const lessons = [
   {
     title: 'Break the Wave', location: 'Shear layer', term: 'Velocity shear',
     intro: 'Two water layers can slide past each other at different speeds. The change in speed across the boundary is called velocity shear.',
-    demo: 'Compare the arrow lengths. Then speed up one layer and look at what happens near the boundary.',
+    demo: 'Compare the arrow lengths. Then speed up the lower layer and look at what happens near the boundary.',
     demoAction: 'Show the two currents',
     demoResult: 'The arrows show how fast the layers move. With a large enough speed difference, disturbances can grow near the boundary. The curls are an illustration of what an unstable flow can look like.',
     prediction: 'Keep the water layers the same. What does a bigger speed difference do to the chance of shear instability in this model?',
