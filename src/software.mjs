@@ -28,14 +28,14 @@ export function software(canvas){
  const step=Math.max(.035,(end-t0)/19);for(let u=t0;u<=end;u+=step){if(ey+dy*u<elev(ex+dx*u,ez+dz*u,r)){let lo=u-step,hi=u;for(let k=0;k<4;k++){let mid=(lo+hi)/2;if(ey+dy*mid<elev(ex+dx*mid,ez+dz*mid,r))hi=mid;else lo=mid}hit=hi;break}}
  if(!hit)continue;let x=ex+dx*hit,z=ez+dz*hit,y=elev(x,z,r),nx=(elev(x-.035,z,r)-elev(x+.035,z,r))/.07,nz=(elev(x,z-.035,r)-elev(x,z+.035,r))/.07;
  const normal=Math.sqrt(nx*nx+nz*nz+1),light=Math.max(.04,(nx*.64+.60-nz*.44)/normal),strata=Math.sin(99*y+z*2.7+2*Math.sin(x*8)),grain=hash(i,j)*5;
- const shade=17+66*light+16*(y+2)+strata*6+grain;const mist=Math.min(.88,hit/21),off=(j*cw+i)*4;
+ const shaft=Math.pow(.5+.5*Math.sin(x*.8+z*.45),5);const shade=17+66*light+16*(y+2)+strata*6+grain+20*shaft;const mist=Math.min(.88,hit/21),off=(j*cw+i)*4;
  buf[off]=(shade*.61)*(1-mist)+14*mist;buf[off+1]=(shade*1.13)*(1-mist)+61*mist;buf[off+2]=(shade*1.14)*(1-mist)+69*mist;buf[off+3]=Math.min(255,(23-hit)*45);
  }surfaceCtx.putImageData(im,0,0);
  }
  ctx.drawImage(cache,0,0,w,h);
  const surface=x=>-(p.upper+3*(interfaceDepth(x*500,t,p,m,mission)-p.upper))/200;
- if(layer){let last=null;for(let j=0;j<=20;j++){const z=(ca>=0?-1:1)*(3-j*.3),points=[];for(let i=0;i<=100;i++){const x=-6+i*.12;points.push(project(x,surface(x),z))}
- if(last){ctx.beginPath();const strip=[...points,...last.slice().reverse()];if(strip.every(Boolean)){strip.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle='rgba(44,185,175,'+(.075+p.contrast*.038)+')';ctx.fill()}}line(points,j===20?'#8df7de':'rgba(138,239,215,.29)',j===20?2:1);last=points}}
+ if(layer){let last=null;for(let j=0;j<=12;j++){const z=(ca>=0?-1:1)*(3-j*.5),points=[];for(let i=0;i<=100;i++){const x=-6+i*.12;points.push(project(x,surface(x),z))}
+ if(last){ctx.beginPath();const strip=[...points,...last.slice().reverse()];if(strip.every(Boolean)){strip.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle='rgba(44,185,175,'+(.075+p.contrast*.038)+')';ctx.fill()}}line(points,j===12?'#8df7de':'rgba(138,239,215,.15)',j===12?2:1);last=points}}
  if(flow){for(let i=0;i<80;i++){let x=((i*.881+t*p.tide/500)%12)-6,z=Math.sin(i*21.3)*3;let y=surface(x)+.08+.12*hash(i,8);line([project(x,y,z),project(x+.07,y,z)],'#ddbf7b',1.6)}}
  if(mission===3&&layer&&m.ri<.25){for(let j=0;j<22;j++){const x=-4+j*.38,pts=[];for(let k=0;k<=26;k++){let a=k*.19,rad=.10*k/26;pts.push(project(x+Math.cos(a+t*.012)*rad,surface(x)+Math.sin(a+t*.012)*rad,1))}line(pts,'#efc076',1.7)}}
  if(mission===2){const x=p.distance/500;line([project(x,0,0),project(x,-bottom(p.distance,p.ridge)/200,0)],'#f2c276',2)}
