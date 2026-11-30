@@ -17,7 +17,7 @@ vec3 forward=normalize(vec3(.25,-1.,0.)-eye),right=normalize(cross(forward,vec3(
 vec3 d=world-eye;float z=dot(d,forward);gl_Position=vec4(dot(d,right)*1.95*size.y/size.x,dot(d,up)*1.95,z*1.003-.18,z);gl_PointSize=clamp(14./max(.3,z),1.5,5.);
 }`;
 const F=`precision mediump float;
-varying mediump vec3 world;varying mediump float ht;uniform float kind,t,ri,mode,upper,contrast,range;uniform vec3 eye;
+varying mediump vec3 world;varying mediump float ht;uniform highp float kind,t,ri,mode,upper,range;uniform float contrast;uniform highp vec3 eye;
 void main(){float dist=length(world-eye);vec3 col;float alpha=1.;
 if(kind==0.){float strata=sin(80.*ht+3.*sin(world.x*7.)+world.z*4.);float ridge=clamp((ht+2.)*1.6,0.,1.);float l=.5+.5*sin(world.x*3.+world.z*.5);
 col=mix(vec3(.025,.105,.145),vec3(.16,.40,.39),ridge*.77+l*.18);col+=.025*strata;col+=.06*max(0.,sin(ht*145.))*ridge;}
@@ -45,8 +45,8 @@ export function chamber(host,get){
  let gl,p,geo,loc,u={},az=.24,el=.27,zoom=5.4,view='orbit',raf,prev=0,time=0,playing=false,alive=true,layer=true,flow=true,drag;
  function fallback(){if(cpu)return;softCanvas=document.createElement('canvas');softCanvas.setAttribute('aria-label','Orbitable three-dimensional ocean');canvas.after(softCanvas);cpu=software(softCanvas);canvas.hidden=true;softCanvas.hidden=view==='section';status.textContent='Software 3D · drag to orbit';}
  try{
- gl=canvas.getContext('webgl',{alpha:true,antialias:false,powerPreference:'low-power'});if(!gl)throw Error();p=program(gl);geo=geometry(gl);loc=gl.getAttribLocation(p,'xy');for(const key of ['size','eye','kind','t','relief','upper','amp','speed','width','lift','mode','ri','velocity','range','contrast'])u[key]=gl.getUniformLocation(p,key);
- }catch{gl=null;fallback()}
+ gl=canvas.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:true,powerPreference:'low-power'});if(!gl)throw Error('WebGL context unavailable');p=program(gl);geo=geometry(gl);loc=gl.getAttribLocation(p,'xy');for(const key of ['size','eye','kind','t','relief','upper','amp','speed','width','lift','mode','ri','velocity','range','contrast'])u[key]=gl.getUniformLocation(p,key);
+ }catch(error){console.info('Using the software ocean renderer:',error.message);gl=null;fallback()}
  function graph(w,h,d){
  const ctx=section.getContext('2d'),{inputs:v,output:m,mission}=d;
  const xMin=-900,xMax=3300,px=x=>35+(x-xMin)/(xMax-xMin)*(w-45),py=z=>18+z/430*(h-44);
@@ -63,8 +63,13 @@ export function chamber(host,get){
  if(!alive)return;raf=requestAnimationFrame(render);if(now-prev<32)return;
  let dt=prev?Math.min(.15,(now-prev)/1000):0;prev=now;const d=get(),v=d.inputs,m=d.output;if(playing)time+=dt*45;
  const read=host.querySelector('.clock');if(read)read.textContent=Math.floor(time)+' s';
+ const receiver=host.querySelector('.receiver');
+ if(receiver){
+   const signal=time>=m.arrival?'Crest passed':playing||time>0?'Awaiting crest':'Ready';
+   if(receiver.textContent!==signal)receiver.textContent=signal;
+ }
  const target=view==='section'?section:(softCanvas||canvas),box=target.getBoundingClientRect(),w=Math.max(1,Math.round(box.width)),h=Math.max(1,Math.round(box.height));if(target.width!==w||target.height!==h){target.width=w;target.height=h}
- const signature=[w,h,time,az,el,zoom,view,flow,layer,...Object.values(v),!!cpu].join('/');if(signature===lastFrame)return;lastFrame=signature;
+ const signature=[w,h,time,az,el,zoom,view,flow,layer,d.mission,...Object.values(v),!!cpu].join('/');if(signature===lastFrame)return;lastFrame=signature;
  if(view==='section'){graph(w,h,d);return}
  if(cpu){cpu(w,h,d,time,az,el,zoom,layer,flow);return}
  gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(p);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
