@@ -35,3 +35,11 @@ export function runLabel(r,baseline){
  if(!baseline)return 'Archived conditions';
  return Object.keys(params).filter(k=>baseline.inputs[k]!==r.inputs[k]).map(k=>params[k][0]+' '+r.inputs[k]+' '+params[k][1]).join(', ')||'Identical inputs';
 }
+
+export function evidenceText(i,x){
+ if(i===0)return x.x+' m · '+x.w.toFixed(3)+' m/s vertical';
+ if(i===1)return 'A '+Math.round(x.first)+' s · B '+Math.round(x.second)+' s · '+x.distance+' m / '+x.delay+' s = '+x.speed.toFixed(3)+' m/s';
+ if(i===2)return x.time+' s at '+x.receiver+' m';
+ if(i===3)return x.depth+' m · '+x.density.toFixed(2)+' kg/m³ · '+x.velocity.toFixed(3)+' m/s · '+(x.ri===null?'outside transition':'Ri '+x.ri.toFixed(3));
+ return valueText(x.metric,x.value);
+}

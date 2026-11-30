@@ -1,3 +1,4 @@
+import {fieldKind,bounds,drawWildlife} from './field-play.mjs';
 import {bottom, depth, interfaceDepth, model} from './physics.mjs';
 import {verticalFlow,profileAt} from './instruments.mjs';
 
@@ -8,7 +9,7 @@ function arrow(ctx,x,y,dx,dy){
   ctx.moveTo(ex,ey);ctx.lineTo(ex-7*Math.cos(a+.5),ey-7*Math.sin(a+.5));ctx.stroke();
 }
 
-export function drawField(canvas,state,mission,wallTime){
+export function drawField(canvas,state,mission,wallTime,encounter=null){
   const box=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,1.5);
   const w=box.width,h=box.height;
   if(!w||!h)return;
@@ -18,17 +19,17 @@ export function drawField(canvas,state,mission,wallTime){
   const ctx=canvas.getContext('2d');
   ctx.setTransform(ratio,0,0,ratio,0,0);
   ctx.clearRect(0,0,w,h);
-  const p=state.inputs,m=model(p),survey=mission===4?state.metric==='lift'?0:1:mission;
-  const near=survey===0?-750:-450,far=survey===0?1200:3000;
+  const p=state.inputs,m=model(p),survey=fieldKind(mission,state);
+  const [near,far]=bounds(survey);
   const x=meters=>(meters-near)/(far-near)*w;
   const y=meters=>h*(.12+.77*meters/depth);
   const modelTime=state.time;
-  const showLayer=survey===1?state.separated:survey===2||survey===3||survey===0&&state.stage>=3;
+  const showLayer=state.view.layers&&(survey===1?state.separated:survey===2||survey===3||survey===0&&state.stage>=2);
   const ground=meters=>survey===0?bottom(meters,p.ridge):392-14*Math.exp(-((meters-850)**2)/380000);
   const boundary=meters=>{
     if(survey===3)return p.upper;
     if(survey===2&&!state.demo)return p.upper;
-    return interfaceDepth(meters,modelTime,p,m,survey===2?2:1);
+    return interfaceDepth(survey===0?meters*state.direction:meters,modelTime,p,m,survey===2?2:1);
   };
   function path(fn){
     ctx.beginPath();
@@ -67,21 +68,21 @@ export function drawField(canvas,state,mission,wallTime){
   }
   ctx.restore();
   path(ground);ctx.strokeStyle='#acc9ab';ctx.lineWidth=1.5;ctx.stroke();
-  if(state.demo&&survey===0){
+  if(state.demo&&survey===0&&state.view.currents){
     ctx.strokeStyle='#ffd49b';ctx.lineWidth=2;
     for(let i=0;i<11;i++){
-      const meters=-650+(i*150+wallTime*p.tide*78)%1650;
-      const vertical=verticalFlow(meters,p);
-      arrow(ctx,x(meters),y(ground(meters))-14,12+p.tide*9,-vertical*145);
+      const meters=state.direction<0?1060-(i*150+wallTime*p.tide*78)%1650:-650+(i*150+wallTime*p.tide*78)%1650;
+      const vertical=verticalFlow(meters,{...p,tide:state.direction*p.tide});
+      arrow(ctx,x(meters),y(ground(meters))-14,state.direction*(12+p.tide*9),-vertical*145);
     }
   }
-  if(state.demo&&survey===3){
+  if(state.demo&&survey===3&&state.view.currents){
     ctx.lineWidth=3;
     const upperSpeed=profileAt(0,p,m).velocity,lowerSpeed=profileAt(depth,p,m).velocity;
     for(let i=0;i<5;i++){
       ctx.strokeStyle='#ffd29a';
-      arrow(ctx,w*(.12+i*.18),y(p.upper)-19,7+upperSpeed*42,0);
-      ctx.strokeStyle='#90d7ee';arrow(ctx,w*(.12+i*.18),y(p.upper)+24,7+lowerSpeed*42,0);
+      arrow(ctx,w*(.12+i*.18),y(p.upper)-19,upperSpeed*62,0);
+      ctx.strokeStyle='#90d7ee';arrow(ctx,w*(.12+i*.18),y(p.upper)+24,lowerSpeed*62,0);
     }
     if(m.ri<.25){
       ctx.strokeStyle='#ffaf87';
@@ -90,18 +91,31 @@ export function drawField(canvas,state,mission,wallTime){
       }
     }
   }
-  if(state.demo&&survey===2){
+  if(state.demo&&survey===2&&state.view.tracers){
     const pos=m.sol*modelTime;
     if(pos<=far){
       ctx.beginPath();ctx.fillStyle='#ffdc9f';ctx.arc(x(pos),y(boundary(pos)),4,0,Math.PI*2);ctx.fill();
     }
   }
-  if(showLayer&&survey===1&&state.active){
+  if(showLayer&&survey===1&&state.active&&state.view.tracers){
     const position=m.c*modelTime-225;
     if(position>=near&&position<=far){
       ctx.beginPath();ctx.fillStyle='#ffdc9f';ctx.arc(x(position),y(boundary(position)),4,0,Math.PI*2);ctx.fill();
     }
   }
+  drawWildlife(ctx,w,h,wallTime,encounter);
+  if(survey===3&&state.view.tracers&&state.demo){
+    const speeds=[profileAt(0,p,m).velocity,profileAt(depth,p,m).velocity];
+    speeds.forEach((speed,j)=>{
+      ctx.fillStyle=j?'#85dffb99':'#ffc68a99';
+      for(let n=0;n<18;n++){
+        const wrap=w+20,pos=((n*30+wallTime*speed*65)%wrap+wrap)%wrap;
+        const at=y(p.upper)+(j?22:-18)+Math.sin(wallTime*2+n)*(m.ri<.25?6:2);
+        ctx.beginPath();ctx.arc(pos-10,at,2,0,7);ctx.fill();
+      }
+    });
+  }
+  if(!state.view.tracers)return;
   ctx.fillStyle='#b7e4f495';
   for(let i=0;i<32;i++){
     const px=(i*97.1+wallTime*(2+i%3))%w,py=(i*43.1+(i%4+1)*wallTime)%h;

@@ -104,3 +104,30 @@ button.lesson-pin{pointer-events:auto;min-height:42px}
  .has-chart .lesson-trace + .lesson-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
  .has-chart .lesson-trace + .lesson-choices .lesson-choice{text-align:center}
 }
+
+.field-tools{margin:16px 0 0;padding:8px 10px 10px;border:1px solid #365563;border-radius:8px;min-width:0}
+.field-tools[hidden],.wild-signal[hidden]{display:none}
+.field-tools legend{padding:0 6px;color:var(--glow);font:700 .78rem system-ui}
+.field-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 13px}
+.field-slider{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 6px;font:600 .79rem system-ui;color:#e4f5f4}
+.field-slider output{font:600 .68rem var(--mono);color:var(--glow);white-space:nowrap}
+.field-slider input{display:block;grid-column:1/-1;width:100%;margin:0;min-height:36px;accent-color:var(--glow);touch-action:pan-y}
+.field-slider input:focus-visible{outline:2px solid var(--glow);border-radius:8px}
+.field-toggles{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.field-toggles button{min-height:36px}
+.field-toggles button[aria-pressed=true]{border-color:var(--glow);color:var(--glow)}
+.field-handle{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.field-handle.targeted{cursor:grabbing;box-shadow:0 0 0 4px #d2f7f450,0 0 26px #affafaac}
+.field-handle[data-drag=survey]{cursor:pointer}
+.wild-signal{position:absolute;right:5%;z-index:3;color:#d2ffdc;background:#092733ec;border:1px solid #7fcbac;padding:7px 10px;border-radius:7px;min-height:42px;font-size:.78rem}
+.wild-card{color:#bdeccd;font-size:.84rem;line-height:1.4;margin-bottom:0}
+.wild-card:empty{display:none}
+.field-guess input{display:block;width:100%;padding:10px;color:#e4f5f4;background:#071821;border:1px solid #547586;border-radius:6px;font-size:1rem}
+@media(max-width:760px){
+ .expedition{grid-template-rows:clamp(215px,38svh,390px) auto}
+ .field-tools{margin-top:10px;padding:6px 9px}
+ .field-slider{font-size:.74rem}
+ .field-handle{max-width:108px;white-space:normal;text-align:center;line-height:1.08}
+ .field-toggles button{min-height:33px}
+ .wild-signal{right:3%;font-size:.68rem;min-height:36px}
+}

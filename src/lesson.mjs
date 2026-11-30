@@ -1,8 +1,9 @@
-import {lessons} from './lesson-data.mjs?v=nereus-3';
-import {drawField} from './lesson-scene.mjs?v=nereus-3';
-import {defaults,model} from './physics.mjs';
+import {fieldKind,bounds,across,below,handles,controlsHtml,controlValue,fieldControls,formatControl,updateControl,fauna,nextSighting} from './field-play.mjs';
+import {lessons} from './lesson-data.mjs?v=ocean-play';
+import {drawField} from './lesson-scene.mjs?v=ocean-play';
+import {defaults,model,bottom,interfaceDepth} from './physics.mjs';
 import {initialStations,verticalFlow,profileAt,pairedProbes,trace,sampleEvidence} from './instruments.mjs';
-import {displayDelta,esc,responsePlot,valueText} from './notebook.mjs?v=fieldwork';
+import {esc,responsePlot} from './notebook.mjs?v=ocean-play';
 import {params} from './missions.mjs?v=fieldwork';
 
 const stages=['Discover','Predict','Investigate','Understand','Challenge','Complete'];
@@ -17,58 +18,60 @@ export function openLesson(app,i,book,save,go,header){
   let state=book.lessons[i]??=fresh(i);
   // A partially watched animation may be replayed after a navigation or reload.
   state.active=false;
+  state.direction??=1;state.rate??=1;state.view??={currents:true,layers:true,tracers:true};
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rate=reduced?1000:390;
-  let frame=0,previous=0,lastPaint=0;
+  let frame=0,previous=0,lastPaint=0,drag=null,encounter=null,encounterUntil=0,nextEncounter=performance.now()+6500;
+  const sightings=book.sightings??=[];
   let narrator=book.narrator??false;
   let nextText='',lastNarrated='';
   const current=()=>model(state.inputs);
   const resolveRun=(p,evidence)=>({inputs:{...p},output:model(p),evidence});
-  const choiceText=()=>state.pred===info.answer?'That fits what you saw.':info.hint;
+  const choiceText=()=>state.pred===null?'':'Prediction saved. Check it against what you observe.';
   const record=(measurement)=>state.samples.push(measurement);
 
   function investigation(){
     const p=state.inputs,m=current(),samples=state.samples;
     if(i===0){
-      if(!state.adjusted)return ['Strengthen the tidal current. Watch the arrows on both sides of the ridge.','Increase the current','adjust'];
-      if(samples.length===0)return ['Place the meter on the near slope. It measures how fast water is pushed upward.','Sample near slope','near'];
-      if(samples.length===1)return ['Move the meter to the far slope. Check whether the water there moves upward or downward.','Sample far slope','far'];
-      return ['The meter showed '+signed(samples[0].w)+' m/s on the near slope and '+signed(samples[1].w)+' m/s on the far slope. Positive means up. Negative means down.','Explain the evidence','findings'];
+      if(!state.adjusted)return ['Drag the ridge or move the current slider. Watch the arrows rise and fall over the seabed.','',null];
+      const uphill=samples.find(x=>x.w>0),downhill=samples.find(x=>x.w<0);
+      if(!uphill||!downhill)return ['Drag the current meter to '+(!uphill?'the slope where the arrows point upward':'the opposite slope where the arrows point downward')+'. Take a sample there.','Sample current meter','meter'];
+      return ['The two sides gave '+signed(uphill.w)+' and '+signed(downhill.w)+' m/s. Positive means up and negative means down.','Explain the evidence','findings'];
     }
     if(i===1){
-      if(!state.adjusted)return ['Increase the density difference. The water stays in two layers.','Increase density difference','adjust'];
-      if(!state.placed)return ['Place two wave probes. A probe detects the wave as it passes. Place one closer to the ridge and one farther away.','Place near and far probes','place'];
-      if(state.active)return ['Follow the bright dot. It marks the same part of the wave moving past both stations.','',null];
-      if(!samples.length)return ['Let the same part of the wave pass both probes. Their clocks give us the travel time.','Track the wave past both probes','run'];
+      if(!state.adjusted)return ['Change density difference or drag the boundary between the layers. Look for a change in the wave.','',null];
+      if(!state.placed)return ['Drag a probe to a new position or move one using its slider. The two probes time the same feature as it passes.','',null];
+      if(state.active)return ['Follow the bright dot as it crosses both probes.','',null];
+      if(!samples.length)return ['Send a wave past both probes.','Send a wave past the probes','run'];
       const x=samples[0];
-      return ['The probes were '+x.distance+' m apart. The same feature took '+x.delay+' seconds to travel between them. That gives '+x.speed.toFixed(3)+' m/s.','Explain the evidence','findings'];
+      return ['The probes were '+x.distance+' m apart. The wave took '+x.delay+' model seconds to travel between them.','Explain the evidence','findings'];
     }
     if(i===2){
-      if(!state.placed)return ['Place the receiver farther downstream. Then you’ll estimate its arrival time from how far the wave has to travel.','Place the far receiver','place'];
-      if(!state.arrivalGuess)return ['The pulse travels at about one metre each model second. For a receiver '+p.distance+' metres away, which estimate is closest?','',null];
-      if(state.active)return ['Keep your eye on the dip as it approaches the receiver. The clock is accelerated.','',null];
-      if(state.time<m.arrival)return ['Send the wave. Watch the dip reach the receiver to unlock its depth record.','Send the wave','run'];
-      if(!samples.length)return ['Pick the deepest point on the receiver trace. That’s when the centre of the dip passed.','',null];
-      return ['You marked '+samples[0].time+' model seconds. Your numeric prediction was '+state.arrivalGuess+' model seconds.','Explain the evidence','findings'];
+      if(!state.placed)return ['Drag the receiver to a different distance. Change the dip size if you want to see how it affects the wave.','',null];
+      if(!state.arrivalGuess)return ['The pulse travels at about one metre each model second. Estimate how many model seconds it will take to reach the receiver '+p.distance+' metres away.','',null];
+      if(state.active)return ['Track the bright marker at the centre of the dip until it reaches the receiver.','',null];
+      if(state.time<m.arrival)return ['Start the pulse. You can use playback speed to watch it more closely or reach the receiver faster.','Send the wave','run'];
+      if(!samples.length)return ['Move the trace cursor to the deepest point. That’s when the centre of the dip passed.','',null];
+      return ['You marked '+samples[0].time+' model seconds. Your prediction was '+state.arrivalGuess+'.','Explain the evidence','findings'];
     }
     if(i===3){
-      if(!state.adjusted)return ['Speed up the lower layer. Watch for a change near the line between the layers.','Increase the speed difference','adjust'];
-      if(!samples.length)return ['Take a sample at the boundary. The meter compares how fast the layers slide past one another.','Sample the boundary','inside'];
-      if(samples.length===1)return ['Move down into the lower layer and compare with your first sample.','Sample the lower layer','outside'];
-      return ['The water speeds differ between the boundary and the lower sample. The orange curls represent possible instability where the speeds change rapidly.','Explain the evidence','findings'];
+      if(!state.adjusted)return ['Change either current speed. Try to make the layers slide past one another fast enough to see orange curls.','',null];
+      const inside=samples.some(a=>a.ri!==null),outside=samples.some(a=>a.ri===null);
+      if(!inside||!outside)return ['Drag the sampler '+(!inside?'onto the boundary':'farther into either layer')+' and record a sample. The position slider works too.','Sample water','water'];
+      return ['Compare the two sampling depths. The model measures shear in the narrow transition. The curls illustrate where instability is possible.','Explain the evidence','findings'];
     }
     if(!state.variable)return ['Choose what to investigate. You’ll change just one setting and use the same instrument each time.','',null];
-    if(state.runs.length>=3)return ['Compare the three results. Look for a consistent change as you increase your chosen setting.','Explain the evidence','findings'];
-    if(!state.runs.length||p[state.variable]!==state.runs.at(-1).inputs[state.variable])return ['Record this setting at the survey station. You have '+state.runs.length+' of three runs.','Record survey run','survey'];
-    return ['Increase your chosen setting and leave everything else fixed.','Increase '+params[state.variable][0].toLowerCase(),'adjust'];
+    if(state.runs.length>=3)return ['Compare the three results. Look for a consistent change as the setting gets larger.','Explain the evidence','findings'];
+    if(!state.runs.some(run=>run.inputs[state.variable]===p[state.variable]))return ['Record this setting at the survey station. You have '+state.runs.length+' of three runs.','Record survey run','survey'];
+    return ['Move the slider to a setting you have not sampled. Leave everything else fixed.','',null];
   }
 
   function result(){
-    if(i===0)return 'With the stronger current, the meter read '+signed(state.samples[0].w)+' m/s on the near slope and '+signed(state.samples[1].w)+' m/s on the far slope.';
+    if(i===0)return 'The meter read '+state.samples.map(x=>signed(x.w)+' m/s at '+x.x+' m').join(' and ')+'.';
     if(i===1)return 'Your probe estimate was '+state.samples[0].speed.toFixed(3)+' m/s. The model’s theoretical speed was '+current().c.toFixed(3)+' m/s.';
     if(i===2)return 'Your pick was '+state.samples[0].time+' s. It was '+Math.abs(state.samples[0].time-state.arrivalGuess)+' s from your prediction and '+Math.round(Math.abs(state.samples[0].time-current().arrival))+' s from the modelled centre passage.';
-    if(i===3)return 'Your sample at the boundary gave Ri = '+state.samples[0].ri.toFixed(3)+'. The sample farther down was outside the transition, where this model does not evaluate Ri.';
-    return params[state.variable][0]+' changed from '+state.runs[0].inputs[state.variable]+' to '+state.runs[2].inputs[state.variable]+' '+params[state.variable][1]+'. Your measured response changed by '+valueText(state.metric,displayDelta(state.metric,state.runs[0].output[state.metric],state.runs[2].output[state.metric]))+'.';
+    if(i===3)return 'Your sample at the boundary gave Ri = '+state.samples.find(x=>x.ri!==null).ri.toFixed(3)+'. The sample farther down was outside the transition, where this model does not evaluate Ri.';
+    return params[state.variable][0]+' changed from '+Math.min(...state.runs.map(x=>x.inputs[state.variable]))+' to '+Math.max(...state.runs.map(x=>x.inputs[state.variable]))+' '+params[state.variable][1]+'. Your three runs are shown in order of the varied setting.';
   }
 
   function choices(items,prefix,selected=null){
@@ -84,41 +87,85 @@ export function openLesson(app,i,book,save,go,header){
     if(section===1)return [info.prediction,state.pred===null?'':choiceText(),
       choices(info.choices,'predict',state.pred)+(state.pred===null?'':makeButton('Try it in the ocean','begin'))];
     if(section===2){
+      if(state.sandbox)return ['Try another setting and watch what changes. Use the instruments or inspect any creature that drifts into view.',state.tip||'',
+        (i===1||i===2?makeButton('Send another wave','run','lesson-choice'):'')+
+        (i===0?makeButton('Sample current meter','meter','lesson-choice'):i===3?makeButton('Sample water','water','lesson-choice'):'')+
+        makeButton('Back to expeditions','missions')];
       const [text,label,action]=investigation();
       let controls=action?makeButton(label,action):'';
-      if(i===2&&state.placed&&!state.arrivalGuess)controls=choices([500,1900,4500].map(t=>t+' model seconds'),'guess');
-      if(i===2&&state.time>=current().arrival&&!state.active&&!state.samples.length)controls=traceChoices()+makeButton('Replay pulse','run','lesson-choice');
+      if(i===2&&state.placed&&!state.arrivalGuess)controls='<label class="field-guess">Arrival estimate (model seconds)<input aria-label="Arrival estimate" data-guess type="number" min="1" inputmode="numeric" placeholder="Enter an estimate"></label>'+makeButton('Save arrival estimate','guess');
+      if(i===2&&state.time>=current().arrival&&!state.active&&!state.samples.length)controls=tracePicker()+makeButton('Replay pulse','run','lesson-choice');
       if(i===4&&!state.variable)controls=choices(['Tidal current → upward push','Density difference → wave speed'],'survey-type');
       return [text,state.tip||'',controls];
     }
     if(section===3)return [info.explanation,result(),makeButton('Try the knowledge challenge','next')];
-    if(section===4)return [info.challenge,state.wrong?'Take another look. '+info.explanation:'',choices(info.challengeChoices,'challenge')];
-    return ['Expedition complete. '+info.term+' is now in your field notes.',result(),makeButton(i<4?'Next expedition':'Back to expeditions','next-mission')+makeButton('Field notebook','notebook','lesson-choice')+makeButton('Replay expedition','restart','lesson-choice')];
+    if(section===4){
+      if(i===4)return ['Read your plot from the smallest setting to the largest. What happened to the response you measured?',state.wrong?'Check the three points again. Compare the left and right endpoints.':'',choices(['It rose','It fell','It did not change'],'challenge')];
+      return [info.challenge,state.wrong?info.hint+' Try again.':'',choices(info.challengeChoices,'challenge')];
+    }
+    return ['Expedition complete. '+info.term+' is now in your field notes.',result(),makeButton(i<4?'Next expedition':'Back to expeditions','next-mission')+makeButton('Field notebook','notebook','lesson-choice')+makeButton('Replay expedition','restart','lesson-choice')+makeButton('Keep exploring','sandbox','lesson-choice')];
   }
-  function traceChoices(){
-    const m=current();
-    const good=Math.round(m.arrival/10)*10;
-    const candidates=[good-360,good,good+330];
-    const values=trace(state.inputs);
-    const candidateSummary=candidates.map(t=>t+' seconds: '+values.find(v=>v.time===t).displacement.toFixed(1)+' metres down').join(', ');
-    const first=values[0].time,last=values.at(-1).time;
+  function tracePicker(){
+    const values=trace(state.inputs),first=values[0].time,last=values.at(-1).time;
     const x=t=>16+256*(t-first)/(last-first);
     const points=values.map(v=>x(v.time)+','+(10+52*v.displacement/state.inputs.amplitude));
-    return '<figure class="lesson-trace"><svg viewBox="0 0 285 75" role="img" aria-label="Recorded depth trace. '+candidateSummary+'."><path d="M16 6v59h256" fill="none" stroke="#709da5"/><polyline points="'+points.join(' ')+'" fill="none" stroke="#ffce8f" stroke-width="2"/>'+candidates.map(t=>'<path d="M'+x(t)+' 8v56" stroke="#aabbbd" stroke-dasharray="3 2"/>').join('')+'</svg><figcaption>Model time runs left to right. Deeper points appear lower.</figcaption></figure>'+choices(candidates.map(t=>t+' s'),'pick');
+    const position=state.pick??first;
+    return '<figure class="lesson-trace"><svg viewBox="0 0 285 75" role="img" aria-label="Recorded depth trace. Model time increases from left to right."><path d="M16 6v59h256" fill="none" stroke="#709da5"/><polyline points="'+points.join(' ')+'" fill="none" stroke="#ffce8f" stroke-width="2"/><path class="trace-hair" d="M'+x(position)+' 8v56" stroke="#fff"/></svg><figcaption>Deeper points appear lower.</figcaption></figure><label class="field-slider"><span>Trace cursor</span><output>'+position+' s</output><input type="range" data-trace aria-label="Trace cursor" min="'+first+'" max="'+last+'" step="10" value="'+position+'"></label>'+makeButton('Record arrival','pick');
   }
 
-  function fieldPins(){
-    if(!state.demo)return '';
-    if(i===0&&state.stage===2&&state.adjusted&&state.samples.length<2)return '<div class="lesson-pins">'+(state.samples.length?'<span class="lesson-pin near">Near slope sampled</span>'+makeButton('Far slope','far','lesson-pin far'):makeButton('Near slope','near','lesson-pin near')+'<span class="lesson-pin far">Far slope</span>')+'</div>';
-    if(i===1&&state.stage===2&&state.adjusted&&!state.placed)return '<div class="lesson-pins">'+makeButton('Deploy probes','place','lesson-pin probe-b')+'</div>';
-    if(i===2&&state.stage===2&&!state.placed)return '<div class="lesson-pins">'+makeButton('Far receiver site','place','lesson-pin receiver-pin')+'</div>';
-    if(i===1&&state.placed)return '<div class="lesson-pins"><span class="lesson-pin probe-a">Probe A</span><span class="lesson-pin probe-b">Probe B</span></div>';
-    if(i===2&&state.placed)return '<div class="lesson-pins"><span class="lesson-pin receiver-pin">Receiver</span></div>';
-    if(i===3&&state.stage===2&&state.adjusted)return '<div class="lesson-pins">'+makeButton('Boundary','inside','lesson-pin layer-pin')+makeButton('Lower water','outside','lesson-pin lower-pin')+'</div>';
-    if(i===4&&state.variable&&state.stage===2)return '<div class="lesson-pins">'+makeButton('Survey station','survey','lesson-pin survey-pin')+'</div>';
-    return '';
+  function renderHandles(){
+    const layer=app.querySelector('.lesson-equipment');
+    const wanted=handles(i,state,bottom);
+    if(layer.children.length!==wanted.length||wanted.some((item,j)=>layer.children[j]?.dataset.drag!==item.key)){
+      layer.replaceChildren(...wanted.map(item=>{
+        const target=document.createElement('button');
+        target.type='button';target.className='lesson-pin field-handle';
+        target.dataset.drag=item.key;target.textContent=item.label;
+        target.setAttribute('aria-label',item.label+(item.key==='survey'?'':' · drag or use slider'));
+        return target;
+      }));
+    }
+    const kind=fieldKind(i,state);
+    wanted.forEach(({key,x,z},j)=>{
+      const node=layer.children[j];
+      node.style.left=Math.max(12,Math.min(86,across(x,kind)))+'%';
+      node.style.top=below(z)+'%';
+      node.classList.toggle('targeted',key===drag?.key);
+    });
   }
 
+  function controlPanel(){
+    const list=fieldControls(i,state).join(',');
+    const controls=app.querySelector('.field-controls');
+    if(controls.dataset.keys===list)return;
+    controls.dataset.keys=list;
+    controls.innerHTML=controlsHtml(i,state);
+    app.querySelector('.field-tools').hidden=!list;
+  }
+
+  function resetTrial(key){
+    if(key==='rate')return;
+    state.tip='';
+    if(['meter','profile'].includes(key))return;
+    if(['a','b','distance'].includes(key))state.placed=true;
+    if(!['a','b','distance'].includes(key))state.adjusted=true;
+    if(i!==4){
+      state.samples=[];state.time=0;state.active=false;state.pick=null;
+      if(i===2)state.arrivalGuess=null;
+    }
+  }
+
+  function changeControl(key,value){
+    if(!updateControl(state,key,value))return;
+    resetTrial(key);
+    const slider=app.querySelector('[data-control="'+key+'"]');
+    if(slider){slider.value=controlValue(state,key);slider.parentElement.querySelector('output').textContent=formatControl(key,controlValue(state,key));}
+    if(key==='fast'||key==='slow'){
+      const other=key==='fast'?'slow':'fast';
+      const peer=app.querySelector('[data-control="'+other+'"]');
+      peer.parentElement.querySelector('output').textContent=formatControl(other,controlValue(state,other));
+    }
+  }
   function speak(){
     if(!narrator||!('speechSynthesis'in window)||lastNarrated===nextText)return;
     lastNarrated=nextText;
@@ -136,7 +183,7 @@ export function openLesson(app,i,book,save,go,header){
     app.querySelector('.expedition').classList.toggle('has-chart',i===2&&state.stage===2&&state.time>=current().arrival||i===4&&state.runs.length>=3);
     app.querySelector('.lesson-stage').textContent=stages[state.stage];
     app.querySelector('.lesson-progress').value=state.stage+1;
-    app.querySelector('.lesson-equipment').innerHTML=fieldPins();
+    renderHandles();controlPanel();
     const plot=app.querySelector('.lesson-results');
     plot.innerHTML=i===4&&state.runs.length>=3?responsePlot(state.metric,state.variable,state.runs.map((run,j)=>({...run,id:j+1}))):'';
     if(announce){
@@ -180,39 +227,109 @@ export function openLesson(app,i,book,save,go,header){
     if(action==='next'){state.stage++;state.active=false;}
     if(action==='predict')state.pred=n;
     if(action==='begin'){state.stage=2;state.inputs={...defaults};state.separated=i!==4;state.time=0;state.active=false;if(i===4)state.variable=null}
-    if(action==='adjust'){
-      const key=i===0?'tide':i===1?'contrast':i===3?'shear':state.variable;
-      state.inputs[key]=Number((state.inputs[key]+(key==='shear'?.5:key==='contrast'?.6:.25)).toFixed(2));
-      state.adjusted=true;
+    if(action==='meter'){
+      const x=state.stations.meter,w=verticalFlow(x,{...state.inputs,tide:state.direction*state.inputs.tide});
+      state.samples=state.samples.filter(a=>Math.sign(a.w)!==Math.sign(w));record({x,w});
+      state.tip='Meter reading '+signed(w)+' m/s at '+x+' m.';
     }
-    if(action==='near'&&state.samples.length===0){state.stations.meter=-250;record({x:-250,w:verticalFlow(-250,state.inputs)})}
-    if(action==='far'&&state.samples.length===1){state.stations.meter=250;record({x:250,w:verticalFlow(250,state.inputs)})}
-    if(action==='place'){state.placed=true;if(i===2)state.inputs.distance=1750}
-    if(action==='guess')state.arrivalGuess=[500,1900,4500][n];
-    if(action==='run'){state.time=0;state.active=true;if(i===2)state.samples=[]}
+    if(action==='guess'){
+      const estimate=Number(app.querySelector('[data-guess]').value);
+      if(!Number.isFinite(estimate)||estimate<=0){state.tip='Enter a positive time in model seconds.';refresh();return}
+      state.arrivalGuess=Math.round(estimate);
+    }
+    if(action==='run'){state.time=0;state.active=true;state.samples=[];state.pick=null;}
     if(action==='pick'){
-      const time=Math.round(current().arrival/10)*10+[-360,0,330][n];
-      const sample=sampleEvidence(2,state.inputs,state.stations,state.time,time,'arrival');
-      if(sample)record(sample);else state.tip='Look for the lowest of the three marked points.';
+      const sample=sampleEvidence(2,state.inputs,state.stations,state.time,state.pick,'arrival');
+      if(sample)record(sample);else state.tip='Follow the curve down, then back up. Move the cursor to the bottom of the dip.';
     }
-    if(action==='inside'&&state.samples.length===0)record({depth:state.inputs.upper,...profileAt(state.inputs.upper,state.inputs)});
-    if(action==='outside'&&state.samples.length===1)record({depth:state.inputs.upper+25,...profileAt(state.inputs.upper+25,state.inputs)});
+    if(action==='water'){
+      const at=state.stations.profile,data=profileAt(at,state.inputs);
+      state.samples=state.samples.filter(a=>(a.ri===null)!==(data.ri===null));
+      record({depth:at,...data});
+      state.tip='At '+at+' m, the current is '+data.velocity.toFixed(2)+' m/s. '+(data.ri===null?'Outside the transition.':'Inside the transition.');
+    }
     if(action==='survey-type'){state.variable=n?'contrast':'tide';state.metric=n?'c':'lift';state.separated=!!n}
-    if(action==='survey'&&state.runs.length<3&&(!state.runs.length||state.runs.at(-1).inputs[state.variable]!==state.inputs[state.variable])){
+    if(action==='survey'&&state.runs.length<3&&!state.runs.some(run=>run.inputs[state.variable]===state.inputs[state.variable])){
       const evidence=sampleEvidence(4,state.inputs,state.stations,0,null,state.metric);state.runs.push(resolveRun(state.inputs,[evidence]));
     }
     if(action==='findings'){state.stage=3;state.active=false}
     if(action==='challenge'){
-      state.wrong=n!==info.challengeAnswer;
+      let answer=info.challengeAnswer;
+      if(i===4){
+        const sorted=[...state.runs].sort((a,b)=>a.inputs[state.variable]-b.inputs[state.variable]);
+        const delta=sorted.at(-1).output[state.metric]-sorted[0].output[state.metric];
+        answer=delta>0?0:delta<0?1:2;
+      }
+      state.wrong=n!==answer;
       if(!state.wrong){state.stage=5;archive()}
     }
     if(action==='next-mission')return go(i<4?'expedition/'+(i+2):'missions');
+    if(action==='missions')return go('missions');
+    if(action==='overlay'){
+      state.view[arg]=!state.view[arg];
+      button.setAttribute('aria-pressed',String(state.view[arg]));save();return;
+    }
+    if(action==='inspect'&&encounter!==null){
+      const animal=fauna[encounter];
+      if(!sightings.includes(animal.name))sightings.push(animal.name);
+      app.querySelector('.wild-card').textContent=animal.name+' · '+animal.note;
+      save();return;
+    }
+    if(action==='sandbox'){state.sandbox=true;state.stage=2;state.active=false;state.archived=true}
     if(action==='notebook')return go('book');
-    if(action==='restart'){state=book.lessons[i]=fresh(i);previous=0}
+    if(action==='restart'){state=book.lessons[i]=fresh(i);state.direction=1;state.rate=1;state.view={currents:true,layers:true,tracers:true};previous=0}
     refresh(!['predict','mix','demo-shear','guess','restart'].includes(action));
   }
-  app.innerHTML='<div class="shell">'+header()+'<main class="expedition expedition-'+i+'"><section class="expedition-scene" aria-label="Underwater field view"><div class="expedition-heading"><p>'+info.location+'</p><h1>'+info.title+'</h1></div><canvas aria-label="Animated schematic of the ocean experiment"></canvas><div class="lesson-equipment"></div><div class="expedition-instrument"><span>Model illustration</span><output class="lesson-clock"></output></div></section><aside class="nereus"><div class="nereus-top"><div class="nereus-avatar" aria-hidden="true">N</div><div><b>NEREUS</b><span class="lesson-stage"></span></div><button class="tool narration" data-lesson="speak" aria-pressed="'+narrator+'">Narration '+(narrator?'on':'off')+'</button></div><progress class="lesson-progress" aria-label="Expedition progress" max="6"></progress><div class="nereus-body"><h2 class="lesson-prompt" tabindex="-1"></h2><p class="lesson-detail" role="status"></p><div class="lesson-results"></div><div class="lesson-actions"></div></div></aside></main></div>';
+  if(!state.gameplay&&state.stage===2&&!state.sandbox){
+    state.samples=[];state.adjusted=false;state.placed=false;state.time=0;state.arrivalGuess=null;state.inputs={...defaults};
+  }
+  state.gameplay=true;
+  app.innerHTML='<div class="shell">'+header()+'<main class="expedition expedition-'+i+'"><section class="expedition-scene" aria-label="Underwater field view"><div class="expedition-heading"><p>'+info.location+'</p><h1>'+info.title+'</h1></div><canvas aria-label="Animated schematic of the ocean experiment"></canvas><div class="lesson-equipment"></div><button class="wild-signal" data-lesson="inspect" hidden></button><div class="expedition-instrument"><span>Model + wildlife illustration</span><output class="lesson-clock"></output></div></section><aside class="nereus"><div class="nereus-top"><div class="nereus-avatar" aria-hidden="true">N</div><div><b>NEREUS</b><span class="lesson-stage"></span></div><button class="tool narration" data-lesson="speak" aria-pressed="'+narrator+'">Narration '+(narrator?'on':'off')+'</button></div><progress class="lesson-progress" aria-label="Expedition progress" max="6"></progress><div class="nereus-body"><h2 class="lesson-prompt" tabindex="-1"></h2><p class="lesson-detail" role="status"></p><div class="lesson-results"></div><div class="lesson-actions"></div><fieldset class="field-tools" hidden><legend>Ocean controls</legend><div class="field-controls"></div><div class="field-toggles">'+Object.entries(state.view).map(([key,val])=>makeButton(key.charAt(0).toUpperCase()+key.slice(1),'overlay:'+key,'tool','aria-pressed="'+val+'"')).join('')+'</div></fieldset><p class="wild-card" role="status"></p></div></aside></main></div>';
   const canvas=app.querySelector('.expedition canvas'),clock=app.querySelector('.lesson-clock');
+  const field=app.querySelector('.expedition-scene'), wildlife=app.querySelector('.wild-signal');
+  const delay=()=>Math.round(10500+Math.random()*8500);
+  function input(e){
+    const key=e.target.dataset.control;
+    if(key){changeControl(key,Number(e.target.value));return}
+    if(!e.target.hasAttribute('data-trace'))return;
+    state.pick=Number(e.target.value);
+    const x=16+256*(state.pick-Number(e.target.min))/(Number(e.target.max)-Number(e.target.min));
+    app.querySelector('.trace-hair').setAttribute('d','M'+x+' 8v56');
+    e.target.parentElement.querySelector('output').textContent=state.pick+' s';
+  }
+  function keyboard(e){
+    const key=e.target.dataset.drag;
+    if(key==='survey'){if(e.key==='Enter'||e.key===' '){e.preventDefault();app.querySelector('[data-lesson="survey"]')?.click()}return}
+    if((e.key==='Enter'||e.key===' ')&&key){e.preventDefault();app.querySelector('[data-control="'+key+'"]')?.focus();}
+  }
+  function startDrag(e){
+    const target=e.target.closest('[data-drag]');
+    if(!target||e.button!==0)return;
+    e.preventDefault();const key=target.dataset.drag;
+    if(key==='survey'){app.querySelector('[data-lesson="survey"]')?.click();return}
+    drag={key,start:e.clientY,value:controlValue(state,key)};
+    field.setPointerCapture(e.pointerId);
+  }
+  function moveDrag(e){
+    if(!drag)return;
+    const r=canvas.getBoundingClientRect(),[left,right]=bounds(fieldKind(i,state));
+    const x=left+(e.clientX-r.left)/r.width*(right-left);
+    const z=((e.clientY-r.top)/r.height*100-12)/.1925;
+    const key=drag.key;
+    const value=key==='ridge'?400-z:key==='tide'?drag.value+(drag.start-e.clientY)/140:key==='upper'||key==='profile'?z:x;
+    changeControl(key,value);
+  }
+  function stopDrag(){
+    if(!drag)return;drag=null;refresh();
+  }
+  app.addEventListener('input',input);
+  app.addEventListener('change',stopControl);
+  function stopControl(e){if(e.target.dataset.control)refresh()}
+  field.addEventListener('pointerdown',startDrag);
+  field.addEventListener('pointermove',moveDrag);
+  field.addEventListener('pointerup',stopDrag);
+  field.addEventListener('pointercancel',stopDrag);
+  field.addEventListener('keydown',keyboard);
   app.addEventListener('click',click);
   if(!('speechSynthesis'in window))app.querySelector('.narration').hidden=true;
 
@@ -223,17 +340,29 @@ export function openLesson(app,i,book,save,go,header){
     lastPaint=previous=now;
     if(state.active){
       const end=i===1?pairedProbes(state.stations.a,state.stations.b,state.inputs).second+2:current().arrival+35;
-      state.time=Math.min(end,state.time+elapsed*rate);
+      state.time=Math.min(end,state.time+elapsed*rate*state.rate);
       if(state.time>=end){
         state.active=false;
-        if(i===1)record(sampleEvidence(1,state.inputs,state.stations,state.time,null,'c'));
+        if(i===1){const evidence=sampleEvidence(1,state.inputs,state.stations,state.time,null,'c');if(evidence)record(evidence)}
         refresh();
       }
     }else if(state.demo&&(i===0||i===1&&!state.placed))state.time=(state.time+Math.min(.1,elapsed)*55)%2000;
-    const text=i===2&&state.stage===2&&state.active?Math.max(0,Math.ceil((current().arrival-state.time)/rate))+' s until passage':(i===1&&state.placed||i===2&&state.demo)?Math.round(state.time)+' model s':'';
+    const text=i===2&&state.stage===2&&state.active?Math.max(0,Math.ceil((current().arrival-state.time)/(rate*state.rate)))+' s until passage':(i===1&&state.placed||i===2&&state.demo)?Math.round(state.time)+' model s':'';
     if(clock.textContent!==text)clock.textContent=text;
-    drawField(canvas,state,i,reduced?0:now/1000);
+    if(now>=nextEncounter){
+      nextEncounter=now+delay();
+      const sighting=reduced?null:nextSighting(fieldKind(i,state),Math.random(),Math.random());
+      if(sighting!==null){
+        encounter=sighting;
+        encounterUntil=now+9500;
+        wildlife.textContent='Inspect '+fauna[encounter].name;
+        wildlife.style.top=encounter===2?'79%':'56%';wildlife.hidden=false;
+      }
+    }
+    if(encounter!==null&&now>encounterUntil){encounter=null;wildlife.hidden=true}
+    drawField(canvas,state,i,reduced?0:now/1000,encounter);
+    renderHandles();
   }
   refresh();frame=requestAnimationFrame(render);
-  return ()=>{cancelAnimationFrame(frame);app.removeEventListener('click',click);if(narrator)window.speechSynthesis?.cancel()};
+  return ()=>{cancelAnimationFrame(frame);app.removeEventListener('click',click);app.removeEventListener('input',input);app.removeEventListener('change',stopControl);if(narrator)window.speechSynthesis?.cancel()};
 }
