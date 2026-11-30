@@ -1,5 +1,5 @@
-import {openLesson} from './lesson.mjs?v=nereus-2';
-import {lessons} from './lesson-data.mjs?v=nereus-2';
+import {openLesson} from './lesson.mjs?v=nereus-3';
+import {lessons} from './lesson-data.mjs?v=nereus-3';
 import {initialStations,sampleEvidence,readyEvidence} from './instruments.mjs';
 import {instrumentPanel,advanceTime,evidenceText} from './instrument-ui.mjs';
 import {defaults,model} from './physics.mjs';

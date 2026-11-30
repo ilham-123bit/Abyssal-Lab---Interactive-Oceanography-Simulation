@@ -1,5 +1,5 @@
-import {lessons} from './lesson-data.mjs?v=nereus-2';
-import {drawField} from './lesson-scene.mjs?v=nereus-2';
+import {lessons} from './lesson-data.mjs?v=nereus-3';
+import {drawField} from './lesson-scene.mjs?v=nereus-3';
 import {defaults,model} from './physics.mjs';
 import {initialStations,verticalFlow,profileAt,pairedProbes,trace,sampleEvidence} from './instruments.mjs';
 import {displayDelta,esc,responsePlot,valueText} from './notebook.mjs?v=fieldwork';

@@ -46,8 +46,11 @@ export function drawField(canvas,state,mission,wallTime){
     ctx.shadowColor='#5dffda';ctx.shadowBlur=11;ctx.stroke();ctx.shadowBlur=0;
     if(survey===1){
       ctx.font='600 12px system-ui';ctx.fillStyle='#e7ffff';
-      ctx.fillText('Lighter water',12,y(p.upper)-10);
-      ctx.fillText('Denser water',12,y(p.upper)+20);
+      ctx.textAlign=w<500?'right':'left';
+      const labelX=w<500?w-12:12;
+      ctx.fillText('Lighter water',labelX,y(p.upper)-10);
+      ctx.fillText('Denser water',labelX,y(p.upper)+20);
+      ctx.textAlign='left';
     }
   }
   ctx.save();path(ground);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.clip();
