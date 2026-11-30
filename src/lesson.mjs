@@ -1,9 +1,11 @@
-import {fieldKind,bounds,across,below,handles,controlsHtml,controlValue,fieldControls,formatControl,updateControl,fauna,nextSighting} from './field-play.mjs';
-import {lessons} from './lesson-data.mjs?v=ocean-play-2';
-import {drawField} from './lesson-scene.mjs?v=ocean-play-2';
+import {playNarration,playScan,stopNarration} from './ocean-audio.mjs';
+import {voiceKey} from './voice-lines.mjs';
+import {fieldKind,bounds,across,below,handles,controlsHtml,controlValue,fieldControls,formatControl,updateControl,fauna,nextSighting,seedFish,spawnWildlife,wildlifePosition} from './field-play.mjs?v=ocean-audio';
+import {lessons} from './lesson-data.mjs?v=ocean-audio';
+import {drawField} from './lesson-scene.mjs?v=ocean-audio';
 import {defaults,model,bottom,interfaceDepth} from './physics.mjs';
 import {initialStations,verticalFlow,profileAt,pairedProbes,trace,sampleEvidence} from './instruments.mjs';
-import {esc,responsePlot} from './notebook.mjs?v=ocean-play-2';
+import {esc,responsePlot} from './notebook.mjs?v=ocean-audio';
 import {params} from './missions.mjs?v=fieldwork';
 
 const stages=['Discover','Predict','Investigate','Understand','Challenge','Complete'];
@@ -24,7 +26,8 @@ export function openLesson(app,i,book,save,go,header){
   let frame=0,previous=0,lastPaint=0,drag=null,encounter=null,encounterUntil=0,nextEncounter=performance.now()+6500;
   const sightings=book.sightings??=[];
   let narrator=book.narrator??false;
-  let nextText='',lastNarrated='';
+  const schools=seedFish();
+  let lastWildX=null,lastNarrated='';
   const current=()=>model(state.inputs);
   const resolveRun=(p,evidence)=>({inputs:{...p},output:model(p),evidence});
   const choiceText=()=>state.pred===null?'':'Prediction saved. Check it against what you observe.';
@@ -166,17 +169,20 @@ export function openLesson(app,i,book,save,go,header){
       peer.parentElement.querySelector('output').textContent=formatControl(other,controlValue(state,other));
     }
   }
-  function speak(){
-    if(!narrator||!('speechSynthesis'in window)||lastNarrated===nextText)return;
-    lastNarrated=nextText;
-    speechSynthesis.cancel();
-    const speech=new SpeechSynthesisUtterance(nextText);
-    speech.rate=.92;speech.lang='en';
-    speechSynthesis.speak(speech);
+  function speak(prompt,repeat=false){
+    if(!narrator)return;
+    const key=voiceKey(i,state,prompt);
+    if(lastNarrated===key&&!repeat)return;
+    lastNarrated=key;
+    audioStatus.textContent='';
+    playNarration(key,{repeat}).catch(()=>{
+      if(!app.contains(canvas))return;
+      lastNarrated='';
+      audioStatus.textContent='Narration couldn’t start. Tap Play voice to retry.';
+    });
   }
   function refresh(announce=false){
     const [prompt,detail,actions]=guide();
-    nextText=prompt+' '+detail;
     app.querySelector('.lesson-prompt').textContent=prompt;
     app.querySelector('.lesson-detail').textContent=detail;
     app.querySelector('.lesson-actions').innerHTML=actions;
@@ -192,7 +198,7 @@ export function openLesson(app,i,book,save,go,header){
       if(matchMedia('(max-width: 760px)').matches&&window.scrollY>50)window.scrollTo(0,50);
     }
     save();
-    speak();
+    speak(prompt);
   }
   function archive(){
     if(state.archived)return;
@@ -214,13 +220,14 @@ export function openLesson(app,i,book,save,go,header){
     const n=Number(arg);
     state.tip='';
     if(action==='speak'){
-      if(!('speechSynthesis'in window))return;
       narrator=!narrator;book.narrator=narrator;
       button.textContent=narrator?'Narration on':'Narration off';
       button.setAttribute('aria-pressed',String(narrator));
-      if(!narrator)speechSynthesis.cancel();else lastNarrated='';
+      audioStatus.textContent='';app.querySelector('[data-lesson="voice-replay"]').hidden=!narrator;
+      if(!narrator)stopNarration();else lastNarrated='';
       refresh();return;
     }
+    if(action==='voice-replay'){audioStatus.textContent='';speak(app.querySelector('.lesson-prompt').textContent,true);return}
     if(action==='demo'){state.demo=true;state.separated=true;state.time=0;state.active=i===2}
     if(action==='mix')state.separated=!state.separated;
     if(action==='demo-shear'){state.inputs.shear=state.inputs.shear>.5?defaults.shear:.85;state.demoShearSeen=true};
@@ -270,7 +277,8 @@ export function openLesson(app,i,book,save,go,header){
       button.setAttribute('aria-pressed',String(state.view[arg]));save();return;
     }
     if(action==='inspect'&&encounter!==null){
-      const animal=fauna[encounter];
+      const animal=fauna[encounter.species];
+      playScan(encounter.species).catch(()=>{audioStatus.textContent='The scan sound couldn’t play.'});
       if(!sightings.includes(animal.name))sightings.push(animal.name);
       app.querySelector('.wild-card').textContent=animal.name+' · '+animal.note;
       save();return;
@@ -284,9 +292,10 @@ export function openLesson(app,i,book,save,go,header){
     state.samples=[];state.adjusted=false;state.placed=false;state.time=0;state.arrivalGuess=null;state.inputs={...defaults};
   }
   state.gameplay=true;
-  app.innerHTML='<div class="shell">'+header()+'<main class="expedition expedition-'+i+'"><section class="expedition-scene" aria-label="Underwater field view"><div class="expedition-heading"><p>'+info.location+'</p><h1>'+info.title+'</h1></div><canvas aria-label="Animated schematic of the ocean experiment"></canvas><div class="lesson-equipment"></div><button class="wild-signal" data-lesson="inspect" hidden></button><div class="expedition-instrument"><span>Model + wildlife illustration</span><output class="lesson-clock"></output></div></section><aside class="nereus"><div class="nereus-top"><div class="nereus-avatar" aria-hidden="true">N</div><div><b>NEREUS</b><span class="lesson-stage"></span></div><button class="tool narration" data-lesson="speak" aria-pressed="'+narrator+'">Narration '+(narrator?'on':'off')+'</button></div><progress class="lesson-progress" aria-label="Expedition progress" max="6"></progress><div class="nereus-body"><h2 class="lesson-prompt" tabindex="-1"></h2><p class="lesson-detail" role="status"></p><div class="lesson-results"></div><div class="lesson-actions"></div><fieldset class="field-tools" hidden><legend>Ocean controls</legend><div class="field-controls"></div><div class="field-toggles">'+Object.entries(state.view).map(([key,val])=>makeButton(key.charAt(0).toUpperCase()+key.slice(1),'overlay:'+key,'tool','aria-pressed="'+val+'"')).join('')+'</div></fieldset><p class="wild-card" role="status"></p></div></aside></main></div>';
+  app.innerHTML='<div class="shell">'+header()+'<main class="expedition expedition-'+i+'"><section class="expedition-scene" aria-label="Underwater field view"><div class="expedition-heading"><p>'+info.location+'</p><h1>'+info.title+'</h1></div><canvas aria-label="Animated schematic of the ocean experiment"></canvas><div class="lesson-equipment"></div><button class="wild-signal" data-lesson="inspect" hidden></button><div class="expedition-instrument"><span>Model + wildlife illustration</span><output class="lesson-clock"></output></div></section><aside class="nereus"><div class="nereus-top"><div class="nereus-avatar" aria-hidden="true">N</div><div><b>NEREUS</b><span class="lesson-stage"></span></div><button class="tool narration" data-lesson="speak" aria-pressed="'+narrator+'">Narration '+(narrator?'on':'off')+'</button></div><progress class="lesson-progress" aria-label="Expedition progress" max="6"></progress><div class="nereus-body"><div class="voice-controls"><button data-lesson="voice-replay" class="tool" '+(narrator?'':'hidden')+'>Play voice</button><span class="lesson-audio-status" role="status"></span></div><h2 class="lesson-prompt" tabindex="-1"></h2><p class="lesson-detail" role="status"></p><div class="lesson-results"></div><div class="lesson-actions"></div><fieldset class="field-tools" hidden><legend>Ocean controls</legend><div class="field-controls"></div><div class="field-toggles">'+Object.entries(state.view).map(([key,val])=>makeButton(key.charAt(0).toUpperCase()+key.slice(1),'overlay:'+key,'tool','aria-pressed="'+val+'"')).join('')+'</div></fieldset><p class="wild-card" role="status"></p></div></aside></main></div>';
   const canvas=app.querySelector('.expedition canvas'),clock=app.querySelector('.lesson-clock');
   const field=app.querySelector('.expedition-scene'), wildlife=app.querySelector('.wild-signal');
+  const audioStatus=app.querySelector('.lesson-audio-status');
   const delay=()=>Math.round(10500+Math.random()*8500);
   function input(e){
     const key=e.target.dataset.control;
@@ -331,7 +340,6 @@ export function openLesson(app,i,book,save,go,header){
   field.addEventListener('pointercancel',stopDrag);
   field.addEventListener('keydown',keyboard);
   app.addEventListener('click',click);
-  if(!('speechSynthesis'in window))app.querySelector('.narration').hidden=true;
 
   function render(now){
     frame=requestAnimationFrame(render);
@@ -353,16 +361,23 @@ export function openLesson(app,i,book,save,go,header){
       nextEncounter=now+delay();
       const sighting=reduced?null:nextSighting(fieldKind(i,state),Math.random(),Math.random());
       if(sighting!==null){
-        encounter=sighting;
+        encounter=spawnWildlife(sighting,lastWildX,fieldKind(i,state),state.inputs.ridge,bottom);
+        lastWildX=encounter.x;
         encounterUntil=now+9500;
-        wildlife.textContent='Inspect '+fauna[encounter].name;
-        wildlife.style.top=encounter===2?'79%':'56%';wildlife.hidden=false;
+        wildlife.textContent='Inspect '+fauna[encounter.species].name;
+        wildlife.hidden=false;
       }
     }
     if(encounter!==null&&now>encounterUntil){encounter=null;wildlife.hidden=true}
-    drawField(canvas,state,i,reduced?0:now/1000,encounter);
+    const seconds=reduced?0:now/1000;
+    if(encounter){
+      const {x,y}=wildlifePosition(encounter,seconds);
+      wildlife.style.left=Math.max(19,Math.min(81,x*100))+'%';
+      wildlife.style.top=y*100+'%';
+    }
+    drawField(canvas,state,i,seconds,encounter,schools);
     renderHandles();
   }
   refresh();frame=requestAnimationFrame(render);
-  return ()=>{cancelAnimationFrame(frame);app.removeEventListener('click',click);app.removeEventListener('input',input);app.removeEventListener('change',stopControl);if(narrator)window.speechSynthesis?.cancel()};
+  return ()=>{cancelAnimationFrame(frame);app.removeEventListener('click',click);app.removeEventListener('input',input);app.removeEventListener('change',stopControl);stopNarration()};
 }

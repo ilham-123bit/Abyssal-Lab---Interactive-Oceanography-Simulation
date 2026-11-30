@@ -1,4 +1,4 @@
-import {fieldKind,bounds,drawWildlife} from './field-play.mjs';
+import {fieldKind,bounds,drawWildlife} from './field-play.mjs?v=ocean-audio';
 import {bottom, depth, interfaceDepth, model} from './physics.mjs';
 import {verticalFlow,profileAt} from './instruments.mjs';
 
@@ -9,7 +9,7 @@ function arrow(ctx,x,y,dx,dy){
   ctx.moveTo(ex,ey);ctx.lineTo(ex-7*Math.cos(a+.5),ey-7*Math.sin(a+.5));ctx.stroke();
 }
 
-export function drawField(canvas,state,mission,wallTime,encounter=null){
+export function drawField(canvas,state,mission,wallTime,encounter,schools){
   const box=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,1.5);
   const w=box.width,h=box.height;
   if(!w||!h)return;
@@ -103,7 +103,7 @@ export function drawField(canvas,state,mission,wallTime,encounter=null){
       ctx.beginPath();ctx.fillStyle='#ffdc9f';ctx.arc(x(position),y(boundary(position)),4,0,Math.PI*2);ctx.fill();
     }
   }
-  drawWildlife(ctx,w,h,wallTime,encounter);
+  drawWildlife(ctx,w,h,wallTime,encounter,schools);
   if(survey===3&&state.view.tracers&&state.demo){
     const speeds=[profileAt(0,p,m).velocity,profileAt(depth,p,m).velocity];
     speeds.forEach((speed,j)=>{

@@ -135,3 +135,11 @@ button.lesson-pin{pointer-events:auto;min-height:42px}
 .field-handle[data-drag="ridge"]{transform:translate(-50%,calc(-50% - 38px))}
 .field-handle[data-drag="ridge"]::after{content:"";position:absolute;top:100%;left:50%;height:39px;border-left:1px dashed var(--glow);pointer-events:none}
 @media(max-width:760px){.field-handle[data-drag="ridge"]{transform:translate(-50%,calc(-50% - 52px))}.field-handle[data-drag="ridge"]::after{height:53px}}
+
+.global-audio{white-space:nowrap;min-height:36px}
+.global-audio[aria-pressed=true]{border-color:#79bcb1;color:#c3f7ed}
+.voice-controls{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:.75rem;color:#b9e0e3}
+.voice-controls:has(button[hidden]):has(.lesson-audio-status:empty){display:none}
+.voice-controls button{min-height:32px}.voice-controls button[hidden]{display:none}
+.wild-signal{right:auto;transform:translate(-50%,12px);white-space:nowrap}
+@media(max-width:760px){.top:not(.intro){gap:4px}.global-audio{padding:3px 7px}.wild-signal{right:auto}}

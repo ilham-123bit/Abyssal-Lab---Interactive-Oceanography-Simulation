@@ -1,9 +1,10 @@
-import {openLesson} from './lesson.mjs?v=ocean-play-2';
-import {lessons} from './lesson-data.mjs?v=ocean-play-2';
+import {musicOn,toggleMusic} from './ocean-audio.mjs';
+import {openLesson} from './lesson.mjs?v=ocean-audio';
+import {lessons} from './lesson-data.mjs?v=ocean-audio';
 import {missions,params,metrics} from './missions.mjs?v=fieldwork';
-import {esc,load,persist,valueText,comparison,exportCSV,responsePlot,runLabel,evidenceText} from './notebook.mjs?v=ocean-play-2';
+import {esc,load,persist,valueText,comparison,exportCSV,responsePlot,runLabel,evidenceText} from './notebook.mjs?v=ocean-audio';
 const app=document.querySelector('#app'),book=load();
-let closeLesson=null,route='',idx=0,sound=null,noticeTimer,bookMetric=book.metric??'c',bookA=null,bookB=null;
+let closeLesson=null,route='',idx=0,noticeTimer,bookMetric=book.metric??'c',bookA=null,bookB=null;
 const mission=()=>missions[idx], run=id=>book.runs.find(r=>r.id===id);
 const logo='<svg viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 17 15-13 15 13-15 13z M3 22l15 12 15-12 M9 17l9-8 9 8-9 8z M12 18l6-4 6 4"/></svg>';
 const go=path=>{if(location.hash.slice(1)===path)render();else location.hash=path};
@@ -11,10 +12,11 @@ const btn=(label,action,cls='ghost',extra='')=>'<button class="'+cls+'" data-act
 const link=(s,r,cls='nav')=>btn(s,'go:'+r,cls);
 function announce(s){const el=document.querySelector('#notice');el.textContent=s;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.textContent='',3400)}
 function save(){if(!persist(book))announce('Storage unavailable. Export CSV before closing this tab.')}
-function header(landing=false){return '<header class="top '+(landing?'intro':'')+'"><button class="brand" data-act="go:home" aria-label="ABYSSAL LAB home">'+logo+' ABYSSAL LAB</button>'+(landing?'<div class="status"><i class="dot"></i> Observatory online</div>':'<nav aria-label="Expedition navigation">'+[['hub','Station'],['missions','Missions'],['book','Notebook']].map(([p,s])=>link(s,p,'nav '+(route===p?'on':''))).join('')+'</nav>')+'</header>'}
+const musicControl=()=>btn(musicOn()?'♫ On':'♫ Off','sound','tool global-audio','aria-label="Ocean audio" aria-pressed="'+musicOn()+'"');
+function header(landing=false){return '<header class="top '+(landing?'intro':'')+'"><button class="brand" data-act="go:home" aria-label="ABYSSAL LAB home">'+logo+' ABYSSAL LAB</button>'+(landing?'<div class="status"><i class="dot"></i> Observatory online</div>':'<nav aria-label="Expedition navigation">'+[['hub','Station'],['missions','Missions'],['book','Notebook']].map(([p,s])=>link(s,p,'nav '+(route===p?'on':''))).join('')+'</nav>'+musicControl())+'</header>'}
 const foot=()=>'<footer class="foot"><span>Internal-Wave Observatory</span>'+btn('Model notes','notes','link')+'</footer>';
 function shell(html,kind=''){app.innerHTML='<div class="shell '+kind+'">'+html+'</div>'}
-function home(){shell('<div class="hero" aria-hidden="true"></div><div class="motepane" aria-hidden="true">'+Array.from({length:31},(_,i)=>'<i class="mote" style="left:'+i*37%100+'%;top:'+i*53%100+'%;animation-delay:-'+i*.7+'s"></i>').join('')+'</div>'+header(true)+'<main class="landingmain"><div><div class="kicker">Internal-Wave Observatory</div><h1>ABYSSAL <span>LAB</span></h1><p class="tagline">Explore the invisible forces that move our oceans.</p>'+link('Enter Observatory &nbsp; →','hub','primary')+'</div><aside class="heroaside"><small>FIELD ENVIRONMENT</small><strong>Submarine ridge</strong></aside></main><footer class="foot"><span>Oceanography &nbsp;/&nbsp; Underwater expedition</span>'+btn((sound?'◖ Sound on':'◖ Sound off'),'sound','sound')+'</footer>','landing')}
+function home(){shell('<div class="hero" aria-hidden="true"></div><div class="motepane" aria-hidden="true">'+Array.from({length:31},(_,i)=>'<i class="mote" style="left:'+i*37%100+'%;top:'+i*53%100+'%;animation-delay:-'+i*.7+'s"></i>').join('')+'</div>'+header(true)+'<main class="landingmain"><div><div class="kicker">Internal-Wave Observatory</div><h1>ABYSSAL <span>LAB</span></h1><p class="tagline">Explore the invisible forces that move our oceans.</p>'+link('Enter Observatory &nbsp; →','hub','primary')+'</div><aside class="heroaside"><small>FIELD ENVIRONMENT</small><strong>Submarine ridge</strong></aside></main><footer class="foot"><span>Oceanography &nbsp;/&nbsp; Underwater expedition</span>'+musicControl()+'</footer>','landing')}
 function hub(){shell(header()+'<main class="page"><div class="hubhero"><div class="kicker">Research station</div><h1>The Observatory</h1><p class="lead">Explore five underwater expeditions with NEREUS, your guide to waves you can’t see from the surface.</p>'+link('Select an expedition →','missions','primary')+'</div>'+[
  ['book','Experimental notebook',book.runs.length+' saved runs · Predictions, evidence and conclusions'],
  ['notes','Science library','Model equations, assumptions and references']
@@ -29,9 +31,19 @@ function notebook(){bookMetric=book.metric??bookMetric;let all=book.runs;let b=r
  const options=id=>all.map(r=>'<option value="'+r.id+'" '+(id===r.id?'selected':'')+'>#'+r.id+' · '+missions[r.mission].name+' · '+esc(runLabel(r,run(r.reference)))+'</option>').join('');
  shell(header()+'<main class="page"><div class="eyebrow">Research archive</div><h1>Field notebook</h1><p class="lead">Predictions, observations and measurements saved in this browser.</p>'+(book.sightings?.length?'<p class="lead">Wildlife spotted · '+book.sightings.map(esc).join(', ')+'</p>':'')+'<div class="panel">'+(all.length?'<div class="actions">'+btn('Export CSV','export','primary')+'</div><div class="bookform">'+[['A',a],['B',b]].map(([s,r])=>'<label>Run '+s+'<select data-book="'+s+'">'+options(r.id)+'</select></label>').join('')+'<label>Outcome<select data-book="metric">'+selectMetric(bookMetric)+'</select></label></div>'+comparison(bookMetric,a.output[bookMetric],b.output[bookMetric])+responsePlot(bookMetric,variable,group)+all.slice().reverse().map(r=>'<details class="bookrun"><summary>#'+r.id+' · '+missions[r.mission].name+' · '+esc(runLabel(r,run(r.reference)))+'</summary><p><b>Prediction</b> '+esc(r.pred)+'</p><p><b>Observation</b> '+esc(r.obs)+'</p>'+(r.conclusion?'<p><b>Conclusion</b> '+esc(r.conclusion)+'</p>':'')+'<p>'+Object.keys(params).map(k=>params[k][0]+' '+r.inputs[k]+' '+params[k][1]).join(' · ')+'</p>'+(r.evidence?.length?'<ul>'+r.evidence.map(x=>'<li>'+evidenceText(r.mission,x)+'</li>').join('')+'</ul>':'')+Object.keys(metrics).map(k=>'<p>'+metrics[k][0]+' · '+valueText(k,r.output[k])+'</p>').join('')+'</details>').join(''):'<p class="empty">Record a baseline in any mission to start your notebook.</p>'+link('Choose a mission','missions','primary'))+'</div></main>'+foot())}
 function render(){closeLesson?.();closeLesson=null;let [page,n]=location.hash.slice(1).split('/');route=({lab:'expedition',discovery:'expedition',research:'missions'}[page]??page)||'home';idx=Math.min(4,Math.max(0,(parseInt(n)||1)-1));if(route==='expedition')closeLesson=openLesson(app,idx,book,save,path=>{bookMetric=book.metric??bookMetric;go(path)},header);else ({home,hub,missions:expeditions,book:notebook}[route]||home)();window.scrollTo(0,0);document.title=(route==='expedition'?mission().name+' · ':'')+'ABYSSAL LAB';}
-function soundToggle(){try{if(sound){sound.close();sound=null}else{sound=new (window.AudioContext||window.webkitAudioContext)();const o=sound.createOscillator(),g=sound.createGain();o.frequency.value=53;g.gain.value=.028;o.connect(g);g.connect(sound.destination);o.start();sound.resume()}home()}catch{announce('Audio unavailable on this device.')}}
+async function soundToggle(button){
+ button.disabled=true;
+ try{
+   const playing=await toggleMusic();
+   app.querySelectorAll('[data-act="sound"]').forEach(control=>{
+     control.textContent=playing?'♫ On':'♫ Off';
+     control.setAttribute('aria-pressed',String(playing));
+   });
+ }catch{announce('Audio couldn’t start. Tap Ocean audio again to retry.')}
+ finally{button.disabled=false}
+}
 app.addEventListener('change',e=>{const k=e.target.dataset.book;if(!k)return;if(k==='A')bookA=+e.target.value;else if(k==='B')bookB=+e.target.value;else {bookMetric=e.target.value;book.metric=bookMetric;save()}notebook()});
-app.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const [act,arg,val]=el.dataset.act.split(':');if(act==='go')return go(arg);if(act==='sound')return soundToggle();if(act==='notes'){location.href='./model.html';return}if(act==='export')return exportCSV(book);
+app.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const [act,arg,val]=el.dataset.act.split(':');if(act==='go')return go(arg);if(act==='sound')return soundToggle(el);if(act==='notes'){location.href='./model.html';return}if(act==='export')return exportCSV(book);
 
 });
 window.addEventListener('hashchange',render);render();
