@@ -1,4 +1,5 @@
-import {fieldKind,bounds,drawWildlife} from './field-play.mjs?v=ocean-audio';
+import {drawUnderwaterLight} from './underwater-light.mjs?v=midnight-currents';
+import {fieldKind,bounds,drawWildlife} from './field-play.mjs?v=midnight-currents';
 import {bottom, depth, interfaceDepth, model} from './physics.mjs';
 import {verticalFlow,profileAt} from './instruments.mjs';
 
@@ -20,6 +21,7 @@ export function drawField(canvas,state,mission,wallTime,encounter,schools){
   ctx.setTransform(ratio,0,0,ratio,0,0);
   ctx.clearRect(0,0,w,h);
   const p=state.inputs,m=model(p),survey=fieldKind(mission,state);
+  drawUnderwaterLight(ctx,w,h,wallTime,survey);
   const [near,far]=bounds(survey);
   const x=meters=>(meters-near)/(far-near)*w;
   const y=meters=>h*(.12+.77*meters/depth);

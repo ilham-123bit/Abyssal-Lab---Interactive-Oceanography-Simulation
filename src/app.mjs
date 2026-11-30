@@ -1,8 +1,8 @@
-import {musicOn,toggleMusic} from './ocean-audio.mjs';
-import {openLesson} from './lesson.mjs?v=ocean-audio';
-import {lessons} from './lesson-data.mjs?v=ocean-audio';
+import {musicOn,toggleMusic} from './ocean-audio.mjs?v=midnight-currents';
+import {openLesson} from './lesson.mjs?v=midnight-currents';
+import {lessons} from './lesson-data.mjs?v=midnight-currents';
 import {missions,params,metrics} from './missions.mjs?v=fieldwork';
-import {esc,load,persist,valueText,comparison,exportCSV,responsePlot,runLabel,evidenceText} from './notebook.mjs?v=ocean-audio';
+import {esc,load,persist,valueText,comparison,exportCSV,responsePlot,runLabel,evidenceText} from './notebook.mjs?v=midnight-currents';
 const app=document.querySelector('#app'),book=load();
 let closeLesson=null,route='',idx=0,noticeTimer,bookMetric=book.metric??'c',bookA=null,bookB=null;
 const mission=()=>missions[idx], run=id=>book.runs.find(r=>r.id===id);

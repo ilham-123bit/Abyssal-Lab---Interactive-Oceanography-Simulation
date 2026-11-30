@@ -1,3 +1,5 @@
+import {drawAnimal,fauna} from './wildlife-art.mjs?v=midnight-currents';
+export {fauna};
 // Shared field coordinates for the canvas, drag targets and keyboard controls.
 export const fieldKind=(i,state)=>i===4?state.metric==='lift'?0:1:i;
 export const bounds=kind=>kind===0?[-750,1200]:[-450,3000];
@@ -57,16 +59,16 @@ export function handles(i,s,bottom){
  if(s.variable)return [{key:'survey',x:s.metric==='lift'?290:950,z:245,label:'Survey station'}];
  return [];
 }
-export const fauna=[
- {name:'Lanternfish',note:'Many lanternfish use light-producing organs along their bodies. This little school illustrates life in the dim midwater.'},
- {name:'Midwater jelly',note:'A drifting jelly uses gentle bell pulses to swim. Its motion here is illustrative and does not enter the experiment.'},
- {name:'Brittle star',note:'Brittle stars live on the seafloor. Some lift their arms into the current to collect passing food.'},
- {name:'Siphonophore',note:'This long midwater animal is a colony of specialised individuals. Its delicate body is easy to miss in the dark.'}
+const habitats=[
+ [0,1,2,4,9],
+ [0,1,3,4,7],
+ [0,3,5,6,8],
+ [1,3,4,5,6,7,8]
 ];
-export function nextSighting(kind,roll,pick){
- if(roll>=.75)return null;
- const pool=kind===0?[0,2,2,1]:[0,0,1,3];
- return pool[Math.floor(pick*pool.length)];
+export function nextSighting(kind,roll,pick,previous){
+ if(roll>=.84)return null;
+ const available=habitats[kind].filter(species=>species!==previous);
+ return available[Math.floor(pick*available.length)];
 }
 const between=(a,b,random)=>a+(b-a)*random();
 
@@ -74,8 +76,8 @@ export function spawnWildlife(species,previousX,kind,relief,bottom,random=Math.r
  let x=between(.17,.82,random);
  if(previousX!=null&&Math.abs(x-previousX)<.16)x=x<.5?Math.min(.82,x+.39):Math.max(.17,x-.39);
  const [near,far]=bounds(kind);
- const y=species===2?below(bottom(near+x*(far-near),relief))/100-.015:between(.31,.57,random);
- return {species,x,y,drift:species===2?0:between(.014,.037,random)*(random()<.5?-1:1),phase:random()*Math.PI*2};
+ const y=fauna[species].benthic?below(bottom(near+x*(far-near),relief))/100-.015:between(.31,.57,random);
+ return {species,x,y,drift:fauna[species].benthic?0:between(.014,.037,random)*(random()<.5?-1:1),phase:random()*Math.PI*2};
 }
 export function wildlifePosition(encounter,t){
  return {
@@ -87,34 +89,29 @@ export function seedFish(random=Math.random){
  return Array.from({length:4},(_,i)=>({
    phase:random(),y:between(.26,.67,random),speed:between(.035,.077,random),
    direction:random()<.5?-1:1,spacing:between(8,13,random),count:i===0?5:3,
-   size:between(.62,1.13,random)
+   size:between(.62,1.13,random),color:i
  }));
 }
 export function drawWildlife(ctx,w,h,t,encounter,schools){
  ctx.save();
- ctx.fillStyle='#80b7c4';ctx.strokeStyle='#aadde2';
+ 
  for(const fish of schools)for(let j=0;j<fish.count;j++){
    const progress=(fish.phase+t*fish.speed)%1;
    const x=(fish.direction===1?progress:1-progress)*(w+110)-55+(j*fish.spacing*fish.direction);
    const y=h*fish.y+(j%3)*7+Math.sin(t*1.6+j)*5;
    ctx.save();ctx.translate(x,y);ctx.scale(fish.direction*fish.size,fish.size);
    ctx.globalAlpha=.35+(j%3)*.13;
+   const color=['#80ebff','#87faca','#b3a6fe','#ffd6a4'][fish.color];
+   ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=4;
    ctx.beginPath();ctx.ellipse(0,0,5+(j%3),1.9,0,0,7);ctx.fill();
    ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(-9,-3);ctx.lineTo(-8,3);ctx.closePath();ctx.fill();
    ctx.fillStyle='#d9ffed';ctx.fillRect(0,1,1,1);ctx.restore();
  }
  if(encounter!==null){
-   const {x,y}=wildlifePosition(encounter,t);ctx.translate(w*x,h*y);ctx.globalAlpha=.85;ctx.strokeStyle='#c6f9ef';ctx.fillStyle='#baf5e2aa';ctx.lineWidth=1.5;
-   if(encounter.species===1){
-     ctx.beginPath();ctx.ellipse(0,-3,11+Math.sin(t*2)*2,6,0,Math.PI,Math.PI*2);ctx.fill();ctx.stroke();
-     for(let j=-2;j<=2;j++){ctx.beginPath();ctx.moveTo(j*4,-2);ctx.quadraticCurveTo(j*4+Math.sin(t*2+j)*9,9,j*4,20);ctx.stroke();}
-   }else if(encounter.species===2){
-     for(let j=0;j<5;j++){ctx.rotate(Math.PI*2/5);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(7,-4);ctx.lineTo(14,0);ctx.stroke();}
-   }else if(encounter.species===3){
-     for(let j=0;j<18;j++){ctx.beginPath();ctx.arc(j*2-16,Math.sin(j*.42+t*2)*4,1.7,0,7);ctx.fill();}
-   }else{
-     for(let j=0;j<6;j++)ctx.fillRect(j*5-13,Math.sin(j+t)*3,4,2);
-   }
+   const {x,y}=wildlifePosition(encounter,t);
+   const scale=Math.min(1.36,Math.max(.79,w/850));
+   ctx.translate(w*x,h*y);ctx.scale(scale,scale);
+   drawAnimal(ctx,encounter.species,t,encounter.drift<0?-1:1);
  }
  ctx.restore();
 }

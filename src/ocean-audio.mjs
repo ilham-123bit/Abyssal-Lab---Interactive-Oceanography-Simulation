@@ -14,7 +14,7 @@ function createAudio(channel,source){
 export function musicOn(){return Boolean(music&&!music.paused&&!music.ended)}
 export async function toggleMusic(){
  if(!music){
-   music=createAudio('ocean',audioUrl('deep-ocean.m4a'));
+   music=createAudio('ocean',audioUrl('midnight-currents.m4a'));
    music.loop=true;music.preload='none';
  }
  if(musicOn()){music.pause();return false}

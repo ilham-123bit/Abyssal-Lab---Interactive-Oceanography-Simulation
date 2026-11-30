@@ -143,3 +143,14 @@ button.lesson-pin{pointer-events:auto;min-height:42px}
 .voice-controls button{min-height:32px}.voice-controls button[hidden]{display:none}
 .wild-signal{right:auto;transform:translate(-50%,12px);white-space:nowrap}
 @media(max-width:760px){.top:not(.intro){gap:4px}.global-audio{padding:3px 7px}.wild-signal{right:auto}}
+
+.wild-signal{
+ color:#effbff;
+ border-color:var(--wild-glow,#7fcbac);
+ box-shadow:0 0 16px color-mix(in srgb,var(--wild-glow,#7fcbac) 39%,transparent);
+ transform:translate(-50%,22px);
+}
+@media(max-width:760px){
+ .wild-signal{max-width:min(155px,41vw);white-space:normal;line-height:1.15}
+}
+.wild-signal.benthic{transform:translate(-50%,calc(-100% - 23px))}

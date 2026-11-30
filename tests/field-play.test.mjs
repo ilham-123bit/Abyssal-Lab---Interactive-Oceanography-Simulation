@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {defaults,model,bottom} from '../src/physics.mjs';
 import {verticalFlow,initialStations} from '../src/instruments.mjs';
-import {controlValue,handles,updateControl,nextSighting,spawnWildlife,wildlifePosition,seedFish} from '../src/field-play.mjs';
+import {controlValue,handles,updateControl,nextSighting,spawnWildlife,wildlifePosition,seedFish,fauna} from '../src/field-play.mjs';
 const session=()=>({stage:2,inputs:{...defaults},stations:initialStations(),direction:1,rate:1});
 test('reversing the selected current changes the sign at a fixed meter',()=>{
  const s=session(),x=s.stations.meter,up=verticalFlow(x,s.inputs);
@@ -23,9 +23,17 @@ test('seabed and receiver drag handles follow the physical inputs',()=>{
  assert.equal(handles(2,s,bottom)[0].x,1800);
 });
 test('encounters can be missed and benthic animals are limited to seabed scenes',()=>{
- assert.equal(nextSighting(0,.8,.2),null);
- assert.equal(nextSighting(0,.2,.4),2);
- assert.notEqual(nextSighting(1,.2,.4),2);
+ assert.equal(nextSighting(0,.95,.2),null);
+ const observed=new Set();
+ for(let habitat=0;habitat<4;habitat++){
+  for(let pick=0;pick<1;pick+=.01){
+   const species=nextSighting(habitat,0,pick);
+   assert.ok(habitat===0||!fauna[species].benthic);
+   assert.notEqual(nextSighting(habitat,0,pick,species),species);
+   observed.add(species);
+  }
+ }
+ assert.equal(observed.size,fauna.length);
 });
 
 test('sequential encounters move to a different part of the window',()=>{
