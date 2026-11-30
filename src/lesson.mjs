@@ -1,9 +1,9 @@
 import {fieldKind,bounds,across,below,handles,controlsHtml,controlValue,fieldControls,formatControl,updateControl,fauna,nextSighting} from './field-play.mjs';
-import {lessons} from './lesson-data.mjs?v=ocean-play';
-import {drawField} from './lesson-scene.mjs?v=ocean-play';
+import {lessons} from './lesson-data.mjs?v=ocean-play-2';
+import {drawField} from './lesson-scene.mjs?v=ocean-play-2';
 import {defaults,model,bottom,interfaceDepth} from './physics.mjs';
 import {initialStations,verticalFlow,profileAt,pairedProbes,trace,sampleEvidence} from './instruments.mjs';
-import {esc,responsePlot} from './notebook.mjs?v=ocean-play';
+import {esc,responsePlot} from './notebook.mjs?v=ocean-play-2';
 import {params} from './missions.mjs?v=fieldwork';
 
 const stages=['Discover','Predict','Investigate','Understand','Challenge','Complete'];
@@ -18,7 +18,7 @@ export function openLesson(app,i,book,save,go,header){
   let state=book.lessons[i]??=fresh(i);
   // A partially watched animation may be replayed after a navigation or reload.
   state.active=false;
-  state.direction??=1;state.rate??=1;state.view??={currents:true,layers:true,tracers:true};
+  state.direction??=1;state.rate??=1;state.view??={currents:true,layers:true,tracers:true};state.view.labels??=true;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rate=reduced?1000:390;
   let frame=0,previous=0,lastPaint=0,drag=null,encounter=null,encounterUntil=0,nextEncounter=performance.now()+6500;
@@ -229,7 +229,7 @@ export function openLesson(app,i,book,save,go,header){
     if(action==='begin'){state.stage=2;state.inputs={...defaults};state.separated=i!==4;state.time=0;state.active=false;if(i===4)state.variable=null}
     if(action==='meter'){
       const x=state.stations.meter,w=verticalFlow(x,{...state.inputs,tide:state.direction*state.inputs.tide});
-      state.samples=state.samples.filter(a=>Math.sign(a.w)!==Math.sign(w));record({x,w});
+      state.samples=state.samples.filter(a=>Math.sign(a.w)!==Math.sign(w));record({x,w,direction:state.direction});
       state.tip='Meter reading '+signed(w)+' m/s at '+x+' m.';
     }
     if(action==='guess'){
@@ -277,7 +277,7 @@ export function openLesson(app,i,book,save,go,header){
     }
     if(action==='sandbox'){state.sandbox=true;state.stage=2;state.active=false;state.archived=true}
     if(action==='notebook')return go('book');
-    if(action==='restart'){state=book.lessons[i]=fresh(i);state.direction=1;state.rate=1;state.view={currents:true,layers:true,tracers:true};previous=0}
+    if(action==='restart'){state=book.lessons[i]=fresh(i);state.direction=1;state.rate=1;state.view={currents:true,layers:true,tracers:true,labels:true};previous=0}
     refresh(!['predict','mix','demo-shear','guess','restart'].includes(action));
   }
   if(!state.gameplay&&state.stage===2&&!state.sandbox){
@@ -316,7 +316,7 @@ export function openLesson(app,i,book,save,go,header){
     const x=left+(e.clientX-r.left)/r.width*(right-left);
     const z=((e.clientY-r.top)/r.height*100-12)/.1925;
     const key=drag.key;
-    const value=key==='ridge'?400-z:key==='tide'?drag.value+(drag.start-e.clientY)/140:key==='upper'||key==='profile'?z:x;
+    const value=key==='ridge'?drag.value+(drag.start-e.clientY)/r.height*400/.77:key==='tide'?drag.value+(drag.start-e.clientY)/140:key==='upper'||key==='profile'?z:x;
     changeControl(key,value);
   }
   function stopDrag(){

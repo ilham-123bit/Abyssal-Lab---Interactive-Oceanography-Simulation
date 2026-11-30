@@ -45,7 +45,7 @@ export function drawField(canvas,state,mission,wallTime,encounter=null){
     ctx.fillStyle=water;ctx.fill();ctx.restore();
     path(boundary);ctx.strokeStyle='#9affed';ctx.lineWidth=2;
     ctx.shadowColor='#5dffda';ctx.shadowBlur=11;ctx.stroke();ctx.shadowBlur=0;
-    if(survey===1){
+    if(survey===1&&state.view.labels){
       ctx.font='600 12px system-ui';ctx.fillStyle='#e7ffff';
       ctx.textAlign=w<500?'right':'left';
       const labelX=w<500?w-12:12;

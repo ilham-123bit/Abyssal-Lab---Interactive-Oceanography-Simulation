@@ -1,7 +1,7 @@
-import {openLesson} from './lesson.mjs?v=ocean-play';
-import {lessons} from './lesson-data.mjs?v=ocean-play';
+import {openLesson} from './lesson.mjs?v=ocean-play-2';
+import {lessons} from './lesson-data.mjs?v=ocean-play-2';
 import {missions,params,metrics} from './missions.mjs?v=fieldwork';
-import {esc,load,persist,valueText,comparison,exportCSV,responsePlot,runLabel,evidenceText} from './notebook.mjs?v=ocean-play';
+import {esc,load,persist,valueText,comparison,exportCSV,responsePlot,runLabel,evidenceText} from './notebook.mjs?v=ocean-play-2';
 const app=document.querySelector('#app'),book=load();
 let closeLesson=null,route='',idx=0,sound=null,noticeTimer,bookMetric=book.metric??'c',bookA=null,bookB=null;
 const mission=()=>missions[idx], run=id=>book.runs.find(r=>r.id===id);
