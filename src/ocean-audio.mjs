@@ -15,7 +15,7 @@ export function musicOn(){return Boolean(music&&!music.paused&&!music.ended)}
 export function pauseMusic(){music?.pause()}
 export async function toggleMusic(){
  if(!music){
-   music=createAudio('ocean',audioUrl('spectral-tides.m4a?v=quiet-current'));
+   music=createAudio('ocean',audioUrl('spectral-tides.m4a?v=music-forward'));
    music.loop=true;music.preload='none';
  }
  if(musicOn()){pauseMusic();return false}

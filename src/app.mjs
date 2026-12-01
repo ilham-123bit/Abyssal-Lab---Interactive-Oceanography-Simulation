@@ -1,5 +1,5 @@
-import {musicOn,pauseMusic,toggleMusic} from './ocean-audio.mjs?v=quiet-current';
-import {openLesson} from './lesson.mjs?v=quiet-current';
+import {musicOn,pauseMusic,toggleMusic} from './ocean-audio.mjs?v=music-forward';
+import {openLesson} from './lesson.mjs?v=music-forward';
 import {lessons} from './lesson-data.mjs?v=midnight-reef';
 import {missions,params,metrics} from './missions.mjs?v=fieldwork';
 import {esc,load,persist,resetNotebook,notebookStorageKey,valueText,comparison,exportCSV,responsePlot,runLabel,evidenceText} from './notebook.mjs?v=fresh-start';
