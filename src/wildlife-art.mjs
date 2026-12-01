@@ -1,14 +1,14 @@
 export const fauna=[
-  {name:'Lanternfish', color:'#62f5ff', scan:0, note:'Small light organs called photophores can help hide its silhouette from predators below.'},
-  {name:'Midwater jelly', color:'#f6a8ff', scan:1, note:'Pulses of its bell push it through the water. Some midwater jellies can make their own light.'},
-  {name:'Brittle star', color:'#ffc779', scan:2, benthic:true, note:'This seafloor animal moves with five flexible arms. The amber light here comes from the illustrated expedition lamp.'},
-  {name:'Siphonophore', color:'#84ffbd', scan:3, note:'What looks like one animal is a colony. Its connected individuals do different jobs, such as catching prey or moving.'},
-  {name:'Bloody-belly comb jelly', color:'#ff7fc6', scan:1, note:'Tiny beating combs scatter the expedition light into a rainbow. That rainbow is a trick of the light.'},
-  {name:'Vampire squid', color:'#ff906d', scan:2, note:'It gathers drifting food particles called marine snow. It can release a luminous cloud when threatened.'},
-  {name:'Deep-sea anglerfish', color:'#caff81', scan:0, note:'A glowing lure can bring prey within reach of the female’s mouth. Look for the single light above its head.'},
-  {name:'Glass squid', color:'#a2a7ff', scan:3, note:'Its transparent body helps it blend into open water. Some glass squid have light organs beneath their eyes.'},
-  {name:'Dragonfish', color:'#ff647d', scan:2, note:'Some dragonfish can make red light, a color many deep-sea animals cannot see.'},
-  {name:'Flapjack octopus', color:'#ffadbc', scan:1, benthic:true, note:'Small fins and a web between its arms help it swim near the bottom. Its rosy rim is colored expedition lighting.'}
+  {name:'Lanternfish', color:'#62f5ff', note:'Small light organs called photophores can help hide its silhouette from predators below.'},
+  {name:'Midwater jelly', color:'#f6a8ff', note:'Pulses of its bell push it through the water. Some midwater jellies can make their own light.'},
+  {name:'Brittle star', color:'#ffc779', benthic:true, note:'This seafloor animal moves with five flexible arms. The amber light here comes from the illustrated expedition lamp.'},
+  {name:'Siphonophore', color:'#84ffbd', note:'What looks like one animal is a colony. Its connected individuals do different jobs, such as catching prey or moving.'},
+  {name:'Bloody-belly comb jelly', color:'#ff7fc6', note:'Tiny beating combs scatter the expedition light into a rainbow. That rainbow is a trick of the light.'},
+  {name:'Vampire squid', color:'#ff906d', note:'It gathers drifting food particles called marine snow. It can release a luminous cloud when threatened.'},
+  {name:'Deep-sea anglerfish', color:'#caff81', note:'A glowing lure can bring prey within reach of the female’s mouth. Look for the single light above its head.'},
+  {name:'Glass squid', color:'#a2a7ff', note:'Its transparent body helps it blend into open water. Some glass squid have light organs beneath their eyes.'},
+  {name:'Dragonfish', color:'#ff647d', note:'Some dragonfish can make red light, a color many deep-sea animals cannot see.'},
+  {name:'Flapjack octopus', color:'#ffadbc', benthic:true, note:'Small fins and a web between its arms help it swim near the bottom. Its rosy rim is colored expedition lighting.'}
 ];
 
 const ring=2*Math.PI;

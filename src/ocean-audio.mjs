@@ -1,5 +1,5 @@
 const audioUrl=name=>new URL('../assets/audio/'+name,import.meta.url).href;
-const normalVolume=.82;
+const normalVolume=.94;
 let music,narration,effect,narratedKey;
 let narrationVersion=0;
 function createAudio(channel,source){
@@ -14,7 +14,7 @@ function createAudio(channel,source){
 export function musicOn(){return Boolean(music&&!music.paused&&!music.ended)}
 export async function toggleMusic(){
  if(!music){
-   music=createAudio('ocean',audioUrl('midnight-currents.m4a'));
+   music=createAudio('ocean',audioUrl('spectral-tides.m4a'));
    music.loop=true;music.preload='none';
  }
  if(musicOn()){music.pause();return false}
@@ -55,7 +55,7 @@ export async function playNarration(key,{repeat=false}={}){
 export async function playScan(species){
  if(!effect)effect=createAudio('scan');
  effect.pause();
- effect.src=audioUrl('scan-'+species+'.m4a');
- effect.volume=.74;
+ effect.src=audioUrl('creature-'+species+'.m4a');
+ effect.volume=.66;
  await effect.play();
 }

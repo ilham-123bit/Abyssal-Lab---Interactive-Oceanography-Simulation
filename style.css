@@ -154,3 +154,30 @@ button.lesson-pin{pointer-events:auto;min-height:42px}
  .wild-signal{max-width:min(155px,41vw);white-space:normal;line-height:1.15}
 }
 .wild-signal.benthic{transform:translate(-50%,calc(-100% - 23px))}
+
+.expedition-0{--dive-art:url('./assets/dive-amber.webp');--dive-position:52% 53%;--dive-shadow:#221510}
+.expedition-1{--dive-art:url('./assets/dive-jade.webp');--dive-position:54% 52%;--dive-shadow:#071f1a}
+.expedition-2{--dive-art:url('./assets/dive-amethyst.webp');--dive-position:55% 46%;--dive-shadow:#15102b}
+.expedition-3{--dive-art:url('./assets/dive-copper.webp');--dive-position:46% 48%;--dive-shadow:#2b121e}
+.expedition-4{--dive-art:url('./assets/nereus-canyon.webp');--dive-position:60% 54%;--dive-shadow:#142922}
+.expedition .expedition-scene{background:var(--dive-shadow)}
+.expedition-scene::before{
+ inset:-3%;
+ z-index:-2;
+ background:var(--dive-art) var(--dive-position)/cover no-repeat;
+ animation:dive-drift 34s ease-in-out infinite alternate;
+ filter:saturate(1.12);
+}
+.expedition-scene::after{
+ content:"";
+ position:absolute;
+ inset:0;
+ z-index:-1;
+ pointer-events:none;
+ background:linear-gradient(155deg,#050b15bf 0%,transparent 36%,transparent 61%,#070911af 100%);
+}
+@keyframes dive-drift{
+ 0%{transform:translate(-1%,-1%) scale(1)}
+ 100%{transform:translate(1%,1%) scale(1.06)}
+}
+@media(prefers-reduced-motion:reduce){.expedition-scene::before{animation:none}}

@@ -1,5 +1,5 @@
-import {drawUnderwaterLight} from './underwater-light.mjs?v=midnight-currents';
-import {fieldKind,bounds,drawWildlife} from './field-play.mjs?v=midnight-currents';
+import {drawRefractedLight,drawUnderwaterLight,experimentLight,glowContour} from './underwater-light.mjs?v=spectral-tides';
+import {fieldKind,bounds,drawWildlife} from './field-play.mjs?v=spectral-tides';
 import {bottom, depth, interfaceDepth, model} from './physics.mjs';
 import {verticalFlow,profileAt} from './instruments.mjs';
 
@@ -21,7 +21,8 @@ export function drawField(canvas,state,mission,wallTime,encounter,schools){
   ctx.setTransform(ratio,0,0,ratio,0,0);
   ctx.clearRect(0,0,w,h);
   const p=state.inputs,m=model(p),survey=fieldKind(mission,state);
-  drawUnderwaterLight(ctx,w,h,wallTime,survey);
+  drawUnderwaterLight(ctx,w,h,wallTime,mission);
+  const lights=experimentLight[survey];
   const [near,far]=bounds(survey);
   const x=meters=>(meters-near)/(far-near)*w;
   const y=meters=>h*(.12+.77*meters/depth);
@@ -45,8 +46,7 @@ export function drawField(canvas,state,mission,wallTime,encounter,schools){
     const water=ctx.createLinearGradient(0,y(p.upper),0,h);
     water.addColorStop(0,'#6bdacc3c');water.addColorStop(1,'#0a267833');
     ctx.fillStyle=water;ctx.fill();ctx.restore();
-    path(boundary);ctx.strokeStyle='#9affed';ctx.lineWidth=2;
-    ctx.shadowColor='#5dffda';ctx.shadowBlur=11;ctx.stroke();ctx.shadowBlur=0;
+    path(boundary);glowContour(ctx,lights.boundary,1);
     if(survey===1&&state.view.labels){
       ctx.font='600 12px system-ui';ctx.fillStyle='#e7ffff';
       ctx.textAlign=w<500?'right':'left';
@@ -58,7 +58,7 @@ export function drawField(canvas,state,mission,wallTime,encounter,schools){
   }
   ctx.save();path(ground);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.clip();
   const rock=ctx.createLinearGradient(0,h*.63,0,h);
-  rock.addColorStop(0,'#506d66cc');rock.addColorStop(1,'#101e25ec');
+  rock.addColorStop(0,lights.ridge+'39');rock.addColorStop(1,'#080d19da');
   ctx.fillStyle=rock;ctx.fillRect(0,0,w,h);
   for(let i=0;i<31;i++){
     ctx.beginPath();ctx.strokeStyle=i%3===0?'#c5caa63a':'#152d32b0';ctx.lineWidth=i%3===0?2:1;
@@ -68,8 +68,9 @@ export function drawField(canvas,state,mission,wallTime,encounter,schools){
     }
     ctx.stroke();
   }
+  drawRefractedLight(ctx,w,h,wallTime,mission);
   ctx.restore();
-  path(ground);ctx.strokeStyle='#acc9ab';ctx.lineWidth=1.5;ctx.stroke();
+  path(ground);glowContour(ctx,lights.ridge,survey===0?1:.52);
   if(state.demo&&survey===0&&state.view.currents){
     ctx.strokeStyle='#ffd49b';ctx.lineWidth=2;
     for(let i=0;i<11;i++){

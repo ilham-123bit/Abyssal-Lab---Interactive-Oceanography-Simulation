@@ -1,4 +1,4 @@
-import {drawAnimal,fauna} from './wildlife-art.mjs?v=midnight-currents';
+import {drawAnimal,fauna} from './wildlife-art.mjs?v=spectral-tides';
 export {fauna};
 // Shared field coordinates for the canvas, drag targets and keyboard controls.
 export const fieldKind=(i,state)=>i===4?state.metric==='lift'?0:1:i;

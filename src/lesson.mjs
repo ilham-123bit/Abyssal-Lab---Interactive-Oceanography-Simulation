@@ -1,11 +1,11 @@
-import {playNarration,playScan,stopNarration} from './ocean-audio.mjs?v=midnight-currents';
+import {playNarration,playScan,stopNarration} from './ocean-audio.mjs?v=spectral-tides';
 import {voiceKey} from './voice-lines.mjs';
-import {fieldKind,bounds,across,below,handles,controlsHtml,controlValue,fieldControls,formatControl,updateControl,fauna,nextSighting,seedFish,spawnWildlife,wildlifePosition} from './field-play.mjs?v=midnight-currents';
-import {lessons} from './lesson-data.mjs?v=midnight-currents';
-import {drawField} from './lesson-scene.mjs?v=midnight-currents';
+import {fieldKind,bounds,across,below,handles,controlsHtml,controlValue,fieldControls,formatControl,updateControl,fauna,nextSighting,seedFish,spawnWildlife,wildlifePosition} from './field-play.mjs?v=spectral-tides';
+import {lessons} from './lesson-data.mjs?v=spectral-tides';
+import {drawField} from './lesson-scene.mjs?v=spectral-tides';
 import {defaults,model,bottom,interfaceDepth} from './physics.mjs';
 import {initialStations,verticalFlow,profileAt,pairedProbes,trace,sampleEvidence} from './instruments.mjs';
-import {esc,responsePlot} from './notebook.mjs?v=midnight-currents';
+import {esc,responsePlot} from './notebook.mjs?v=spectral-tides';
 import {params} from './missions.mjs?v=fieldwork';
 
 const stages=['Discover','Predict','Investigate','Understand','Challenge','Complete'];
@@ -23,7 +23,7 @@ export function openLesson(app,i,book,save,go,header){
   state.direction??=1;state.rate??=1;state.view??={currents:true,layers:true,tracers:true};state.view.labels??=true;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rate=reduced?1000:390;
-  let frame=0,previous=0,lastPaint=0,drag=null,encounter=null,encounterUntil=0,nextEncounter=performance.now()+6500;
+  let frame=0,previous=0,lastPaint=0,drag=null,encounter=null,encounterUntil=0,nextEncounter=performance.now()+4700;
   const sightings=book.sightings??=[];
   let narrator=book.narrator??false;
   const schools=seedFish();
@@ -278,7 +278,7 @@ export function openLesson(app,i,book,save,go,header){
     }
     if(action==='inspect'&&encounter!==null){
       const animal=fauna[encounter.species];
-      playScan(animal.scan).catch(()=>{audioStatus.textContent='The scan sound couldn’t play.'});
+      playScan(encounter.species).catch(()=>{audioStatus.textContent='The scan sound couldn’t play.'});
       if(!sightings.includes(animal.name))sightings.push(animal.name);
       app.querySelector('.wild-card').textContent=animal.name+' · '+animal.note;
       save();return;
@@ -296,7 +296,7 @@ export function openLesson(app,i,book,save,go,header){
   const canvas=app.querySelector('.expedition canvas'),clock=app.querySelector('.lesson-clock');
   const field=app.querySelector('.expedition-scene'), wildlife=app.querySelector('.wild-signal');
   const audioStatus=app.querySelector('.lesson-audio-status');
-  const delay=()=>Math.round(10500+Math.random()*8500);
+  const delay=()=>Math.round(10000+Math.random()*5500);
   function input(e){
     const key=e.target.dataset.control;
     if(key){changeControl(key,Number(e.target.value));return}
