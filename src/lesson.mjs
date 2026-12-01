@@ -1,9 +1,10 @@
+import {discoveries,nextDiscovery,discoveryGap,discoveryLifetime,progressLabel} from './discoveries.mjs?v=field-discovery';
 import {playNarration,playScan,stopNarration} from './ocean-audio.mjs?v=music-forward';
 import {voiceKey} from './voice-lines.mjs';
-import {fieldKind,bounds,across,below,handles,controlsHtml,controlValue,fieldControls,formatControl,updateControl,fauna,nextSighting,seedFish,spawnWildlife,wildlifePosition} from './field-play.mjs?v=midnight-reef';
+import {fieldKind,bounds,across,below,handles,controlsHtml,controlValue,fieldControls,formatControl,updateControl,seedFish,spawnWildlife,wildlifePosition} from './field-play.mjs?v=field-discovery';
 import {lessons} from './lesson-data.mjs?v=midnight-reef';
-import {drawField} from './lesson-scene.mjs?v=midnight-reef';
-import {defaults,model,bottom,interfaceDepth} from './physics.mjs';
+import {drawField} from './lesson-scene.mjs?v=field-discovery';
+import {defaults,model,interfaceDepth} from './physics.mjs';
 import {initialStations,verticalFlow,profileAt,pairedProbes,trace,sampleEvidence} from './instruments.mjs';
 import {esc,responsePlot} from './notebook.mjs?v=fresh-start';
 import {params} from './missions.mjs?v=fieldwork';
@@ -23,11 +24,11 @@ export function openLesson(app,i,book,save,go,header){
   state.direction??=1;state.rate??=1;state.view??={currents:true,layers:true,tracers:true};state.view.labels??=true;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rate=reduced?1000:390;
-  let frame=0,previous=0,lastPaint=0,drag=null,encounter=null,encounterUntil=0,nextEncounter=performance.now()+4700;
+  let frame=0,previous=0,lastPaint=0,drag=null,encounter=null,encounterUntil=0,nextEncounter=performance.now()+discoveryGap;
   const sightings=book.sightings??=[];
-  let narrator=book.narrator??false;
+  let narrator=book.narrator??true;
   const schools=seedFish();
-  let lastSpecies,lastWildX=null,lastNarrated='';
+  let lastDiscovery,lastWildX=null,lastNarrated='';
   const current=()=>model(state.inputs);
   const resolveRun=(p,evidence)=>({inputs:{...p},output:model(p),evidence});
   const choiceText=()=>state.pred===null?'':'Prediction saved. Check it against what you observe.';
@@ -118,7 +119,7 @@ export function openLesson(app,i,book,save,go,header){
 
   function renderHandles(){
     const layer=app.querySelector('.lesson-equipment');
-    const wanted=handles(i,state,bottom);
+    const wanted=handles(i,state);
     if(layer.children.length!==wanted.length||wanted.some((item,j)=>layer.children[j]?.dataset.drag!==item.key)){
       layer.replaceChildren(...wanted.map(item=>{
         const target=document.createElement('button');
@@ -175,10 +176,10 @@ export function openLesson(app,i,book,save,go,header){
     if(lastNarrated===key&&!repeat)return;
     lastNarrated=key;
     audioStatus.textContent='';
-    playNarration(key,{repeat}).catch(()=>{
+    playNarration(key,{repeat}).catch(error=>{
       if(!app.contains(canvas))return;
       lastNarrated='';
-      audioStatus.textContent='Narration couldn’t start. Tap Play voice to retry.';
+      audioStatus.textContent=error.name==='NotAllowedError'?'Tap Play voice to start narration.':'Narration couldn’t start. Tap Play voice to retry.';
     });
   }
   function refresh(announce=false){
@@ -277,10 +278,15 @@ export function openLesson(app,i,book,save,go,header){
       button.setAttribute('aria-pressed',String(state.view[arg]));save();return;
     }
     if(action==='inspect'&&encounter!==null){
-      const animal=fauna[encounter.species];
-      playScan(encounter.species).catch(()=>{audioStatus.textContent='The scan sound couldn’t play.'});
-      if(!sightings.includes(animal.name))sightings.push(animal.name);
-      app.querySelector('.wild-card').textContent=animal.name+' · '+animal.note;
+      const index=encounter.species;
+      const item=discoveries[index];
+      clearEncounter(performance.now());
+      playScan(index%10).catch(()=>{audioStatus.textContent='The scan sound couldn’t play.'});
+      if(!sightings.includes(item.name))sightings.push(item.name);
+      const card=app.querySelector('.wild-card');
+      card.textContent='Discovered '+item.name+' · '+item.note;
+      app.querySelector('.field-discovery-progress').textContent=progressLabel(sightings);
+      if(e.detail===0)card.focus({preventScroll:true});
       save();return;
     }
     if(action==='sandbox'){state.sandbox=true;state.stage=2;state.active=false;state.archived=true}
@@ -292,11 +298,13 @@ export function openLesson(app,i,book,save,go,header){
     state.samples=[];state.adjusted=false;state.placed=false;state.time=0;state.arrivalGuess=null;state.inputs={...defaults};
   }
   state.gameplay=true;
-  app.innerHTML='<div class="shell">'+header()+'<main class="expedition expedition-'+i+'"><section class="expedition-scene" aria-label="Underwater field view"><div class="expedition-heading"><p>'+info.location+'</p><h1>'+info.title+'</h1></div><canvas aria-label="Animated schematic of the ocean experiment"></canvas><div class="lesson-equipment"></div><button class="wild-signal" data-lesson="inspect" hidden></button><div class="expedition-instrument"><span>Model + illustrated habitat</span><output class="lesson-clock"></output></div></section><aside class="nereus"><div class="nereus-top"><div class="nereus-avatar" aria-hidden="true">N</div><div><b>NEREUS</b><span class="lesson-stage"></span></div><button class="tool narration" data-lesson="speak" aria-pressed="'+narrator+'">Narration '+(narrator?'on':'off')+'</button></div><progress class="lesson-progress" aria-label="Expedition progress" max="6"></progress><div class="nereus-body"><div class="voice-controls"><button data-lesson="voice-replay" class="tool" '+(narrator?'':'hidden')+'>Play voice</button><span class="lesson-audio-status" role="status"></span></div><h2 class="lesson-prompt" tabindex="-1"></h2><p class="lesson-detail" role="status"></p><div class="lesson-results"></div><div class="lesson-actions"></div><fieldset class="field-tools" hidden><legend>Ocean controls</legend><div class="field-controls"></div><div class="field-toggles">'+Object.entries(state.view).map(([key,val])=>makeButton(key.charAt(0).toUpperCase()+key.slice(1),'overlay:'+key,'tool','aria-pressed="'+val+'"')).join('')+'</div></fieldset><p class="wild-card" role="status"></p></div></aside></main></div>';
+  app.innerHTML='<div class="shell">'+header()+'<main class="expedition expedition-'+i+'"><section class="expedition-scene" aria-label="Underwater field view"><div class="expedition-heading"><p>'+info.location+'</p><h1>'+info.title+'</h1></div><canvas aria-label="Animated schematic of the ocean experiment"></canvas><div class="lesson-equipment"></div><button class="wild-signal" data-lesson="inspect" hidden></button><div class="expedition-instrument"><span>Model + illustrated habitat</span><output class="lesson-clock"></output></div></section><aside class="nereus"><div class="nereus-top"><div class="nereus-avatar" aria-hidden="true">N</div><div><b>NEREUS</b><span class="lesson-stage"></span></div><button class="tool narration" data-lesson="speak" aria-pressed="'+narrator+'">Narration '+(narrator?'on':'off')+'</button></div><progress class="lesson-progress" aria-label="Expedition progress" max="6"></progress><div class="nereus-body"><div class="voice-controls"><button data-lesson="voice-replay" class="tool" '+(narrator?'':'hidden')+'>Play voice</button><span class="lesson-audio-status" role="status"></span></div><p class="field-discovery-progress">'+progressLabel(sightings)+'</p><p class="wild-card" role="status" tabindex="-1"></p><h2 class="lesson-prompt" tabindex="-1"></h2><p class="lesson-detail" role="status"></p><div class="lesson-results"></div><div class="lesson-actions"></div><fieldset class="field-tools" hidden><legend>Ocean controls</legend><div class="field-controls"></div><div class="field-toggles">'+Object.entries(state.view).map(([key,val])=>makeButton(key.charAt(0).toUpperCase()+key.slice(1),'overlay:'+key,'tool','aria-pressed="'+val+'"')).join('')+'</div></fieldset></div></aside></main></div>';
   const canvas=app.querySelector('.expedition canvas'),clock=app.querySelector('.lesson-clock');
   const field=app.querySelector('.expedition-scene'), wildlife=app.querySelector('.wild-signal');
   const audioStatus=app.querySelector('.lesson-audio-status');
-  const delay=()=>Math.round(10000+Math.random()*5500);
+  function clearEncounter(now){
+    encounter=null;wildlife.hidden=true;nextEncounter=now+discoveryGap;
+  }
   function input(e){
     const key=e.target.dataset.control;
     if(key){changeControl(key,Number(e.target.value));return}
@@ -357,21 +365,18 @@ export function openLesson(app,i,book,save,go,header){
     }else if(state.demo&&(i===0||i===1&&!state.placed))state.time=(state.time+Math.min(.1,elapsed)*55)%2000;
     const text=i===2&&state.stage===2&&state.active?Math.max(0,Math.ceil((current().arrival-state.time)/(rate*state.rate)))+' s until passage':(i===1&&state.placed||i===2&&state.demo)?Math.round(state.time)+' model s':'';
     if(clock.textContent!==text)clock.textContent=text;
-    if(now>=nextEncounter){
-      nextEncounter=now+delay();
-      const sighting=reduced?null:nextSighting(fieldKind(i,state),Math.random(),Math.random(),lastSpecies);
-      if(sighting!==null){
-        encounter=spawnWildlife(sighting,lastWildX,fieldKind(i,state),state.inputs.ridge,bottom);
-        lastWildX=encounter.x;lastSpecies=sighting;
-        encounterUntil=now+12500;
-        const animal=fauna[sighting];
-        wildlife.style.setProperty('--wild-glow',animal.color);
-        wildlife.classList.toggle('benthic',Boolean(animal.benthic));
-        wildlife.textContent='Inspect '+animal.name;
-        wildlife.hidden=false;
-      }
+    if(encounter&&now>=encounterUntil&&document.activeElement!==wildlife)clearEncounter(now);
+    if(!encounter&&now>=nextEncounter){
+      const index=nextDiscovery(i,sightings,lastDiscovery);
+      encounter=spawnWildlife(index,lastWildX,fieldKind(i,state),state.inputs.ridge);
+      lastWildX=encounter.x;lastDiscovery=index;
+      encounterUntil=now+discoveryLifetime;
+      const item=discoveries[index];
+      wildlife.style.setProperty('--wild-glow',item.color);
+      wildlife.classList.toggle('benthic',item.benthic===true);
+      wildlife.textContent='Inspect '+item.name;
+      wildlife.hidden=false;
     }
-    if(encounter!==null&&now>encounterUntil){encounter=null;wildlife.hidden=true}
     const seconds=reduced?0:now/1000;
     if(encounter){
       const {x,y}=wildlifePosition(encounter,seconds);

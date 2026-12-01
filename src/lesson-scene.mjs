@@ -1,7 +1,7 @@
 import {drawSeafloorLife} from './seafloor-life.mjs?v=midnight-reef';
 import {drawRefractedLight,drawUnderwaterLight,experimentLight,glowContour} from './underwater-light.mjs?v=midnight-reef';
-import {fieldKind,bounds,drawWildlife} from './field-play.mjs?v=midnight-reef';
-import {bottom, depth, interfaceDepth, model} from './physics.mjs';
+import {fieldKind,bounds,drawWildlife,fieldBottom} from './field-play.mjs?v=field-discovery';
+import {depth, interfaceDepth, model} from './physics.mjs';
 import {verticalFlow,profileAt} from './instruments.mjs';
 
 function arrow(ctx,x,y,dx,dy){
@@ -29,7 +29,7 @@ export function drawField(canvas,state,mission,wallTime,encounter,schools){
   const y=meters=>h*(.12+.77*meters/depth);
   const modelTime=state.time;
   const showLayer=state.view.layers&&(survey===1?state.separated:survey===2||survey===3||survey===0&&state.stage>=2);
-  const ground=meters=>survey===0?bottom(meters,p.ridge):392-14*Math.exp(-((meters-850)**2)/380000);
+  const ground=meters=>fieldBottom(meters,p.ridge,survey);
   const boundary=meters=>{
     if(survey===3)return p.upper;
     if(survey===2&&!state.demo)return p.upper;

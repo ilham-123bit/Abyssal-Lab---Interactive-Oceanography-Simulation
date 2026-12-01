@@ -198,3 +198,12 @@ button.lesson-pin{pointer-events:auto;min-height:42px}
 .sound-reminder .sound-reminder-toggle{min-height:44px;padding:7px 11px;border-color:#78b7ad;background:#061a23c9;color:#dcf8f1;font-weight:640}
 .sound-reminder .sound-reminder-toggle:hover,.sound-reminder .sound-reminder-toggle[aria-pressed=true]{background:#17403e}
 .sound-reminder span{text-shadow:0 1px 5px #041015,0 1px 3px #041015}
+
+.landing-discovery{max-width:33ch;color:#d7ece9;font-size:.82rem;margin-top:8px;text-shadow:0 1px 5px #041015}
+.field-discovery-progress{color:#b5ddd6;font-size:.82rem;line-height:1.5;margin-top:13px}
+.field-collection{max-width:780px}
+.field-collection details{border-bottom:1px solid var(--edge);padding:8px 0}
+.field-collection summary{cursor:pointer;color:#e0f3ef;min-height:32px}
+.field-collection ul{padding:0;margin:5px 0 9px;list-style:none}
+.field-collection li{display:flex;gap:8px 14px;justify-content:space-between;padding:6px 2px;border-top:1px solid #304b4a}
+.field-collection li small{color:var(--muted)}

@@ -1,10 +1,12 @@
-import {drawAnimal,fauna} from './wildlife-art.mjs?v=midnight-reef';
-export {fauna};
+import {bottom} from './physics.mjs';
+import {drawAnimal,fauna} from './wildlife-art.mjs?v=field-discovery';
+import {discoveries,drawFeature} from './discoveries.mjs?v=field-discovery';
 // Shared field coordinates for the canvas, drag targets and keyboard controls.
 export const fieldKind=(i,state)=>i===4?state.metric==='lift'?0:1:i;
 export const bounds=kind=>kind===0?[-750,1200]:[-450,3000];
 export const across=(x,kind)=>100*(x-bounds(kind)[0])/(bounds(kind)[1]-bounds(kind)[0]);
 export const below=z=>12+.77*z/4;
+export const fieldBottom=(meters,ridge,kind)=>kind===0?bottom(meters,ridge):392-14*Math.exp(-((meters-850)**2)/380000);
 
 const controls={
  tide:['Tidal current',.10,1.2,.05,'m/s'],ridge:['Ridge height',30,150,5,'m'],
@@ -48,7 +50,7 @@ export function updateControl(s,key,value){
  else s[key]=v;
  return true;
 }
-export function handles(i,s,bottom){
+export function handles(i,s){
  if(s.stage!==2)return [];
  const p=s.inputs,{meter,a,b,profile}=s.stations;
  const crest=bottom(0,p.ridge);
@@ -59,25 +61,15 @@ export function handles(i,s,bottom){
  if(s.variable)return [{key:'survey',x:s.metric==='lift'?290:950,z:245,label:'Survey station'}];
  return [];
 }
-const habitats=[
- [0,1,2,4,9],
- [0,1,3,4,7],
- [0,3,5,6,8],
- [1,3,4,5,6,7,8]
-];
-export function nextSighting(kind,roll,pick,previous){
- if(roll>=.84)return null;
- const available=habitats[kind].filter(species=>species!==previous);
- return available[Math.floor(pick*available.length)];
-}
 const between=(a,b,random)=>a+(b-a)*random();
 
-export function spawnWildlife(species,previousX,kind,relief,bottom,random=Math.random){
+export function spawnWildlife(species,previousX,kind,relief,random=Math.random){
  let x=between(.17,.82,random);
  if(previousX!=null&&Math.abs(x-previousX)<.16)x=x<.5?Math.min(.82,x+.39):Math.max(.17,x-.39);
  const [near,far]=bounds(kind);
- const y=fauna[species].benthic?below(bottom(near+x*(far-near),relief))/100-.015:between(.31,.57,random);
- return {species,x,y,drift:fauna[species].benthic?0:between(.014,.037,random)*(random()<.5?-1:1),phase:random()*Math.PI*2};
+ const item=discoveries[species];
+ const y=item.benthic?below(fieldBottom(near+x*(far-near),relief,kind))/100-.02:between(.32,.58,random);
+ return {species,x,y,drift:item.benthic?0:between(.014,.037,random)*(random()<.5?-1:1),phase:random()*Math.PI*2};
 }
 export function wildlifePosition(encounter,t){
  return {
@@ -120,7 +112,8 @@ export function drawWildlife(ctx,w,h,t,encounter,schools){
    const {x,y}=wildlifePosition(encounter,t);
    const scale=Math.min(1.36,Math.max(.79,w/850));
    ctx.translate(w*x,h*y);ctx.scale(scale,scale);
-   drawAnimal(ctx,encounter.species,t,encounter.drift<0?-1:1);
+   if(encounter.species<fauna.length)drawAnimal(ctx,encounter.species,t,encounter.drift<0?-1:1);
+   else drawFeature(ctx,encounter.species-fauna.length,t);
  }
  ctx.restore();
 }
