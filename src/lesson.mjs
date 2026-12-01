@@ -1,5 +1,5 @@
 import {discoveries,nextDiscovery,discoveryGap,discoveryLifetime,progressLabel} from './discoveries.mjs?v=field-discovery';
-import {playNarration,playScan,stopNarration} from './ocean-audio.mjs?v=music-forward';
+import {playNarration,playScan,stopNarration} from './ocean-audio.mjs?v=sound-default';
 import {voiceKey} from './voice-lines.mjs';
 import {fieldKind,bounds,across,below,handles,controlsHtml,controlValue,fieldControls,formatControl,updateControl,seedFish,spawnWildlife,wildlifePosition} from './field-play.mjs?v=field-discovery';
 import {lessons} from './lesson-data.mjs?v=midnight-reef';

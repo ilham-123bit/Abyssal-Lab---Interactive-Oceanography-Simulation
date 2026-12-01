@@ -1,6 +1,6 @@
 import {discoveries,discoveryProgress,progressLabel} from './discoveries.mjs?v=field-discovery';
-import {musicOn,pauseMusic,toggleMusic} from './ocean-audio.mjs?v=music-forward';
-import {openLesson} from './lesson.mjs?v=field-discovery';
+import {musicOn,pauseMusic,startMusic} from './ocean-audio.mjs?v=sound-default';
+import {openLesson} from './lesson.mjs?v=sound-default';
 import {lessons} from './lesson-data.mjs?v=midnight-reef';
 import {missions,params,metrics} from './missions.mjs?v=fieldwork';
 import {esc,load,persist,resetNotebook,notebookStorageKey,valueText,comparison,exportCSV,responsePlot,runLabel,evidenceText} from './notebook.mjs?v=fresh-start';
@@ -64,24 +64,45 @@ function notebook(){bookMetric=book.metric??bookMetric;let all=book.runs;let b=r
  const options=id=>all.map(r=>'<option value="'+r.id+'" '+(id===r.id?'selected':'')+'>#'+r.id+' · '+missions[r.mission].name+' · '+esc(runLabel(r,run(r.reference)))+'</option>').join('');
  shell(header()+'<main class="page"><div class="eyebrow">Research archive</div><h1>Field notebook</h1><p class="lead">Predictions, observations and measurements saved in this browser.</p>'+notebookDiscoveries()+'<div class="panel">'+(all.length?'<div class="actions">'+btn('Export CSV','export','primary')+'</div><div class="bookform">'+[['A',a],['B',b]].map(([s,r])=>'<label>Run '+s+'<select data-book="'+s+'">'+options(r.id)+'</select></label>').join('')+'<label>Outcome<select data-book="metric">'+selectMetric(bookMetric)+'</select></label></div>'+comparison(bookMetric,a.output[bookMetric],b.output[bookMetric])+responsePlot(bookMetric,variable,group)+all.slice().reverse().map(r=>'<details class="bookrun"><summary>#'+r.id+' · '+missions[r.mission].name+' · '+esc(runLabel(r,run(r.reference)))+'</summary><p><b>Prediction</b> '+esc(r.pred)+'</p><p><b>Observation</b> '+esc(r.obs)+'</p>'+(r.conclusion?'<p><b>Conclusion</b> '+esc(r.conclusion)+'</p>':'')+'<p>'+Object.keys(params).map(k=>params[k][0]+' '+r.inputs[k]+' '+params[k][1]).join(' · ')+'</p>'+(r.evidence?.length?'<ul>'+r.evidence.map(x=>'<li>'+evidenceText(r.mission,x)+'</li>').join('')+'</ul>':'')+Object.keys(metrics).map(k=>'<p>'+metrics[k][0]+' · '+valueText(k,r.output[k])+'</p>').join('')+'</details>').join(''):'<p class="empty">Record a baseline in any mission to start your notebook.</p>'+link('Choose a mission','missions','primary'))+'</div>'+resetControls()+'</main>'+foot())}
 function render(){closeLesson?.();closeLesson=null;let [page,n]=location.hash.slice(1).split('/');route=({lab:'expedition',discovery:'expedition',research:'missions'}[page]??page)||'home';idx=Math.min(4,Math.max(0,(parseInt(n)||1)-1));if(route==='expedition')closeLesson=openLesson(app,idx,book,save,path=>{bookMetric=book.metric??bookMetric;go(path)},header);else ({home,hub,missions:expeditions,book:notebook}[route]||home)();window.scrollTo(0,0);document.title=(route==='expedition'?mission().name+' · ':'')+'ABYSSAL LAB';}
+function syncSoundControls(){
+ const playing=musicOn();
+ app.querySelectorAll('[data-act="sound"]').forEach(control=>{
+  control.textContent=musicLabel(playing,control.classList.contains('sound-reminder-toggle'));
+  control.setAttribute('aria-pressed',String(playing));
+ });
+}
+let startOnGesture=true;
+async function startDefaultSound(){
+ if(book.oceanSound===false)return;
+ try{await startMusic();startOnGesture=false;}
+ catch{/* Browsers may require a tap before playing audio. */}
+ syncSoundControls();
+}
+document.addEventListener('click',event=>{
+ if(!startOnGesture||book.oceanSound===false||event.target.closest('[data-act="sound"]'))return;
+ startOnGesture=false;
+ if(!musicOn())void startDefaultSound();
+},true);
+
 async function soundToggle(button){
+ startOnGesture=false;
  button.disabled=true;
  try{
-   const playing=await toggleMusic();
-   app.querySelectorAll('[data-act="sound"]').forEach(control=>{
-     control.textContent=musicLabel(playing,control.classList.contains('sound-reminder-toggle'));
-     control.setAttribute('aria-pressed',String(playing));
-   });
+  if(musicOn()){pauseMusic();book.oceanSound=false;}
+  else {await startMusic();book.oceanSound=true;}
+  save();
  }catch{announce('Audio couldn’t start. Tap Ocean audio again to retry.')}
- finally{button.disabled=false}
+ finally{button.disabled=false;syncSoundControls();}
 }
 function returnToStart(freshBook){
  closeLesson?.();closeLesson=null;
  book=freshBook;bookMetric='c';bookA=null;bookB=null;
  pauseMusic();
+ startOnGesture=true;
  history.replaceState(history.state,'',location.pathname+location.search);
  render();
  app.querySelector('[data-act="go:hub"]').focus();
+ void startDefaultSound();
  announce('Progress cleared. Ready for a new expedition.');
 }
 app.addEventListener('change',e=>{const k=e.target.dataset.book;if(!k)return;if(k==='A')bookA=+e.target.value;else if(k==='B')bookB=+e.target.value;else {bookMetric=e.target.value;book.metric=bookMetric;save()}notebook()});
@@ -98,4 +119,4 @@ app.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)
 window.addEventListener('storage',event=>{
  if(event.key===notebookStorageKey&&event.newValue===null)returnToStart(load());
 });
-window.addEventListener('hashchange',render);render();
+window.addEventListener('hashchange',render);render();void startDefaultSound();
