@@ -12,11 +12,17 @@ const btn=(label,action,cls='ghost',extra='')=>'<button class="'+cls+'" data-act
 const link=(s,r,cls='nav')=>btn(s,'go:'+r,cls);
 function announce(s){const el=document.querySelector('#notice');el.textContent=s;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.textContent='',3400)}
 function save(){if(!persist(book))announce('Storage unavailable. Export CSV before closing this tab.')}
-const musicControl=()=>btn(musicOn()?'♫ On':'♫ Off','sound','tool global-audio','aria-label="Ocean audio" aria-pressed="'+musicOn()+'"');
+const musicLabel=(playing,reminder)=>reminder?(playing?'Turn off sound':'Turn on sound'):(playing?'♫ On':'♫ Off');
+function musicControl(reminder=false){
+ const playing=musicOn();
+ return btn(musicLabel(playing,reminder),'sound','tool global-audio'+(reminder?' sound-reminder-toggle':''),
+  'aria-label="Ocean audio" aria-pressed="'+playing+'"'+(reminder?' aria-describedby="sound-tip"':''));
+}
 function header(landing=false){return '<header class="top '+(landing?'intro':'')+'"><button class="brand" data-act="go:home" aria-label="ABYSSAL LAB home">'+logo+' ABYSSAL LAB</button>'+(landing?'<div class="status"><i class="dot"></i> Observatory online</div>':'<nav aria-label="Expedition navigation">'+[['hub','Station'],['missions','Missions'],['book','Notebook']].map(([p,s])=>link(s,p,'nav '+(route===p?'on':''))).join('')+'</nav>'+musicControl())+'</header>'}
 const foot=()=>'<footer class="foot"><span>Internal-Wave Observatory</span>'+btn('Model notes','notes','link')+'</footer>';
 function shell(html,kind=''){app.innerHTML='<div class="shell '+kind+'">'+html+'</div>'}
-function home(){shell('<div class="hero" aria-hidden="true"></div><div class="motepane" aria-hidden="true">'+Array.from({length:31},(_,i)=>'<i class="mote" style="left:'+i*37%100+'%;top:'+i*53%100+'%;animation-delay:-'+i*.7+'s"></i>').join('')+'</div>'+header(true)+'<main class="landingmain"><div><div class="kicker">Internal-Wave Observatory</div><h1>ABYSSAL <span>LAB</span></h1><p class="tagline">Explore the invisible forces that move our oceans.</p>'+link('Enter Observatory &nbsp; →','hub','primary')+'</div><aside class="heroaside"><small>FIELD ENVIRONMENT</small><strong>Submarine ridge</strong></aside></main><footer class="foot"><span>Oceanography &nbsp;/&nbsp; Underwater expedition</span>'+musicControl()+'</footer>','landing')}
+function soundReminder(){return '<div class="sound-reminder">'+musicControl(true)+'<span id="sound-tip">For a more immersive experience</span></div>'}
+function home(){shell('<div class="hero" aria-hidden="true"></div><div class="motepane" aria-hidden="true">'+Array.from({length:31},(_,i)=>'<i class="mote" style="left:'+i*37%100+'%;top:'+i*53%100+'%;animation-delay:-'+i*.7+'s"></i>').join('')+'</div>'+header(true)+'<main class="landingmain"><div><div class="kicker">Internal-Wave Observatory</div><h1>ABYSSAL <span>LAB</span></h1><p class="tagline">Explore the invisible forces that move our oceans.</p>'+link('Enter Observatory &nbsp; →','hub','primary')+soundReminder()+'</div><aside class="heroaside"><small>FIELD ENVIRONMENT</small><strong>Submarine ridge</strong></aside></main><footer class="foot"><span>Oceanography &nbsp;/&nbsp; Underwater expedition</span>'+musicControl()+'</footer>','landing')}
 function hub(){shell(header()+'<main class="page"><div class="hubhero"><div class="kicker">Research station</div><h1>The Observatory</h1><p class="lead">Explore five underwater expeditions with NEREUS, your guide to waves you can’t see from the surface.</p>'+link('Select an expedition →','missions','primary')+'</div>'+[
  ['book','Experimental notebook',book.runs.length+' saved runs · Predictions, evidence and conclusions'],
  ['notes','Science library','Model equations, assumptions and references']
@@ -49,7 +55,7 @@ async function soundToggle(button){
  try{
    const playing=await toggleMusic();
    app.querySelectorAll('[data-act="sound"]').forEach(control=>{
-     control.textContent=playing?'♫ On':'♫ Off';
+     control.textContent=musicLabel(playing,control.classList.contains('sound-reminder-toggle'));
      control.setAttribute('aria-pressed',String(playing));
    });
  }catch{announce('Audio couldn’t start. Tap Ocean audio again to retry.')}

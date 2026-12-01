@@ -193,3 +193,8 @@ button.lesson-pin{pointer-events:auto;min-height:42px}
 .reset-dialog .tool{min-height:44px}
 .reset-dialog .reset-confirm{background:#452829}
 .reset-dialog .reset-confirm:hover{background:#613438}
+
+.sound-reminder{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:10px;color:#dcf2ed;font-size:.8rem}
+.sound-reminder .sound-reminder-toggle{min-height:44px;padding:7px 11px;border-color:#78b7ad;background:#061a23c9;color:#dcf8f1;font-weight:640}
+.sound-reminder .sound-reminder-toggle:hover,.sound-reminder .sound-reminder-toggle[aria-pressed=true]{background:#17403e}
+.sound-reminder span{text-shadow:0 1px 5px #041015,0 1px 3px #041015}
