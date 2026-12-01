@@ -12,12 +12,13 @@ function createAudio(channel,source){
 }
 
 export function musicOn(){return Boolean(music&&!music.paused&&!music.ended)}
+export function pauseMusic(){music?.pause()}
 export async function toggleMusic(){
  if(!music){
    music=createAudio('ocean',audioUrl('spectral-tides.m4a'));
    music.loop=true;music.preload='none';
  }
- if(musicOn()){music.pause();return false}
+ if(musicOn()){pauseMusic();return false}
  music.volume=narration&&!narration.paused?.35:normalVolume;
  await music.play();
  return true;

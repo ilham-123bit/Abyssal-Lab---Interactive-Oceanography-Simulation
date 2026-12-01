@@ -179,3 +179,17 @@ button.lesson-pin{pointer-events:auto;min-height:42px}
  100%{transform:translate(1%,1%) scale(1.06)}
 }
 @media(prefers-reduced-motion:reduce){.expedition-scene::before{animation:none}}
+
+.reset-panel h2,.reset-dialog h2{font-size:1.32rem;letter-spacing:-.025em}
+.reset-button{min-height:44px;color:#ffd1ca;border-color:#98544d}
+.reset-button:hover,.reset-button:focus-visible{background:#382020;color:#fff0ed}
+.reset-dialog{
+ width:min(calc(100% - 28px),440px);padding:clamp(18px,5vw,28px);
+ border:1px solid #557572;border-radius:10px;background:#0b2026;color:var(--ink);
+ box-shadow:0 18px 80px #0009
+}
+.reset-dialog::backdrop{background:#030a12d1}
+.reset-dialog p{margin:12px 0 20px;color:#cfddda}
+.reset-dialog .tool{min-height:44px}
+.reset-dialog .reset-confirm{background:#452829}
+.reset-dialog .reset-confirm:hover{background:#613438}

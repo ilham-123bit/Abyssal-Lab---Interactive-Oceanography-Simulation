@@ -1,11 +1,11 @@
-import {playNarration,playScan,stopNarration} from './ocean-audio.mjs?v=midnight-reef';
+import {playNarration,playScan,stopNarration} from './ocean-audio.mjs?v=fresh-start';
 import {voiceKey} from './voice-lines.mjs';
 import {fieldKind,bounds,across,below,handles,controlsHtml,controlValue,fieldControls,formatControl,updateControl,fauna,nextSighting,seedFish,spawnWildlife,wildlifePosition} from './field-play.mjs?v=midnight-reef';
 import {lessons} from './lesson-data.mjs?v=midnight-reef';
 import {drawField} from './lesson-scene.mjs?v=midnight-reef';
 import {defaults,model,bottom,interfaceDepth} from './physics.mjs';
 import {initialStations,verticalFlow,profileAt,pairedProbes,trace,sampleEvidence} from './instruments.mjs';
-import {esc,responsePlot} from './notebook.mjs?v=midnight-reef';
+import {esc,responsePlot} from './notebook.mjs?v=fresh-start';
 import {params} from './missions.mjs?v=fieldwork';
 
 const stages=['Discover','Predict','Investigate','Understand','Challenge','Complete'];

@@ -1,7 +1,11 @@
 import {params,metrics} from './missions.mjs?v=fieldwork';
-const key='abyssal-observatory-v1';
-export function load(){try{const x=JSON.parse(localStorage.getItem(key));if(x&&Array.isArray(x.runs)&&Array.isArray(x.completed)&&x.drafts)return x}catch{}return {runs:[],completed:[],drafts:{}}}
-export function persist(book){try{localStorage.setItem(key,JSON.stringify(book));return true}catch{return false}}
+export const notebookStorageKey='abyssal-observatory-v1';
+const emptyNotebook=()=>({runs:[],completed:[],drafts:{}});
+export function load(){try{const x=JSON.parse(localStorage.getItem(notebookStorageKey));if(x&&Array.isArray(x.runs)&&Array.isArray(x.completed)&&x.drafts)return x}catch{}return emptyNotebook()}
+export function persist(book){try{localStorage.setItem(notebookStorageKey,JSON.stringify(book));return true}catch{return false}}
+export function resetNotebook(){
+ try{localStorage.removeItem(notebookStorageKey);return emptyNotebook()}catch{return null}
+}
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function valueText(metric,value){const [,unit,places]=metrics[metric];return value.toFixed(places)+(unit?' '+unit:'')}
 export function comparison(metric,a,b){
