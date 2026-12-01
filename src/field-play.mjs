@@ -1,4 +1,4 @@
-import {drawAnimal,fauna} from './wildlife-art.mjs?v=spectral-tides';
+import {drawAnimal,fauna} from './wildlife-art.mjs?v=midnight-reef';
 export {fauna};
 // Shared field coordinates for the canvas, drag targets and keyboard controls.
 export const fieldKind=(i,state)=>i===4?state.metric==='lift'?0:1:i;
@@ -87,25 +87,34 @@ export function wildlifePosition(encounter,t){
 }
 export function seedFish(random=Math.random){
  return Array.from({length:4},(_,i)=>({
-   phase:random(),y:between(.26,.67,random),speed:between(.035,.077,random),
-   direction:random()<.5?-1:1,spacing:between(8,13,random),count:i===0?5:3,
+   phase:random(),y:between(.26,.67,random),speed:between(.021,.037,random),
+   direction:random()<.5?-1:1,spacing:between(10,16,random),count:i===0?17:10-i,
    size:between(.62,1.13,random),color:i
  }));
 }
 export function drawWildlife(ctx,w,h,t,encounter,schools){
  ctx.save();
- 
- for(const fish of schools)for(let j=0;j<fish.count;j++){
+ for(const fish of schools){
    const progress=(fish.phase+t*fish.speed)%1;
-   const x=(fish.direction===1?progress:1-progress)*(w+110)-55+(j*fish.spacing*fish.direction);
-   const y=h*fish.y+(j%3)*7+Math.sin(t*1.6+j)*5;
-   ctx.save();ctx.translate(x,y);ctx.scale(fish.direction*fish.size,fish.size);
-   ctx.globalAlpha=.35+(j%3)*.13;
-   const color=['#80ebff','#87faca','#b3a6fe','#ffd6a4'][fish.color];
-   ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=4;
-   ctx.beginPath();ctx.ellipse(0,0,5+(j%3),1.9,0,0,7);ctx.fill();
-   ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(-9,-3);ctx.lineTo(-8,3);ctx.closePath();ctx.fill();
-   ctx.fillStyle='#d9ffed';ctx.fillRect(0,1,1,1);ctx.restore();
+   // The dark part of each cycle gives the schools time to disappear into depth.
+   const passage=(progress-.13)/.68;
+   if(passage<=0||passage>=1)continue;
+   const glow=Math.sin(Math.PI*passage)**1.7;
+   const direction=fish.direction;
+   const lead=(direction===1?passage:1-passage)*(w+220)-110;
+   const color=['#8bf1ff','#7effd1','#c9aaff','#a1d6ff'][fish.color];
+   for(let j=0;j<fish.count;j++){
+     const lag=j%6;
+     const x=lead-lag*fish.spacing*direction+Math.sin(t*1.9+j*3)*4;
+     const y=h*fish.y+((j*17)%41-20)*fish.size+Math.sin(t*1.3+j*.73)*6;
+     ctx.save();ctx.translate(x,y);ctx.scale(direction*fish.size,fish.size);
+     ctx.globalAlpha=glow*(.28+(j%4)*.13);
+     ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=7;
+     ctx.beginPath();ctx.moveTo(7,0);
+     ctx.quadraticCurveTo(2,-4,-3,-1);ctx.lineTo(-9,-3);ctx.lineTo(-7,0);ctx.lineTo(-9,3);
+     ctx.lineTo(-3,1);ctx.quadraticCurveTo(2,4,7,0);ctx.fill();
+     ctx.fillStyle='#e8ffff';ctx.fillRect(0,-.6,2,1.2);ctx.restore();
+   }
  }
  if(encounter!==null){
    const {x,y}=wildlifePosition(encounter,t);

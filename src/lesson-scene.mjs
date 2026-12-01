@@ -1,5 +1,6 @@
-import {drawRefractedLight,drawUnderwaterLight,experimentLight,glowContour} from './underwater-light.mjs?v=spectral-tides';
-import {fieldKind,bounds,drawWildlife} from './field-play.mjs?v=spectral-tides';
+import {drawSeafloorLife} from './seafloor-life.mjs?v=midnight-reef';
+import {drawRefractedLight,drawUnderwaterLight,experimentLight,glowContour} from './underwater-light.mjs?v=midnight-reef';
+import {fieldKind,bounds,drawWildlife} from './field-play.mjs?v=midnight-reef';
 import {bottom, depth, interfaceDepth, model} from './physics.mjs';
 import {verticalFlow,profileAt} from './instruments.mjs';
 
@@ -44,7 +45,7 @@ export function drawField(canvas,state,mission,wallTime,encounter,schools){
   if(showLayer){
     ctx.save();path(boundary);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();
     const water=ctx.createLinearGradient(0,y(p.upper),0,h);
-    water.addColorStop(0,'#6bdacc3c');water.addColorStop(1,'#0a267833');
+    water.addColorStop(0,'#5c8dce20');water.addColorStop(1,'#111e5c40');
     ctx.fillStyle=water;ctx.fill();ctx.restore();
     path(boundary);glowContour(ctx,lights.boundary,1);
     if(survey===1&&state.view.labels){
@@ -58,19 +59,12 @@ export function drawField(canvas,state,mission,wallTime,encounter,schools){
   }
   ctx.save();path(ground);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.clip();
   const rock=ctx.createLinearGradient(0,h*.63,0,h);
-  rock.addColorStop(0,lights.ridge+'39');rock.addColorStop(1,'#080d19da');
+  rock.addColorStop(0,'#121b3d46');rock.addColorStop(1,'#030515d9');
   ctx.fillStyle=rock;ctx.fillRect(0,0,w,h);
-  for(let i=0;i<31;i++){
-    ctx.beginPath();ctx.strokeStyle=i%3===0?'#c5caa63a':'#152d32b0';ctx.lineWidth=i%3===0?2:1;
-    for(let j=0;j<=40;j++){
-      const xx=j*w/40, yy=h*.52+i*4+Math.sin(j*.23+i*.26)*12+Math.sin(j*.8)*2;
-      if(j===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);
-    }
-    ctx.stroke();
-  }
   drawRefractedLight(ctx,w,h,wallTime,mission);
   ctx.restore();
-  path(ground);glowContour(ctx,lights.ridge,survey===0?1:.52);
+  drawSeafloorLife(ctx,w,h,wallTime,mission,fraction=>y(ground(near+fraction*(far-near))));
+  path(ground);glowContour(ctx,lights.ridge,survey===0?.85:.42);
   if(state.demo&&survey===0&&state.view.currents){
     ctx.strokeStyle='#ffd49b';ctx.lineWidth=2;
     for(let i=0;i<11;i++){
