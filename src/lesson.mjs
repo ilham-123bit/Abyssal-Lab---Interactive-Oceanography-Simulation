@@ -1,4 +1,4 @@
-import {playNarration,playScan,stopNarration} from './ocean-audio.mjs?v=fresh-start';
+import {playNarration,playScan,stopNarration} from './ocean-audio.mjs?v=quiet-current';
 import {voiceKey} from './voice-lines.mjs';
 import {fieldKind,bounds,across,below,handles,controlsHtml,controlValue,fieldControls,formatControl,updateControl,fauna,nextSighting,seedFish,spawnWildlife,wildlifePosition} from './field-play.mjs?v=midnight-reef';
 import {lessons} from './lesson-data.mjs?v=midnight-reef';
